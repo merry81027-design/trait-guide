@@ -1178,7 +1178,7 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
     </div>
 
     <div class="card-viewer-footer">
-      <p class="card-viewer-note">長按圖片即可儲存；也可下載原圖。</p>
+      <p class="card-viewer-note">預覽與下載為同一張 PNG；長按圖片即可儲存，也可下載原圖。</p>
       <button class="btn btn-quiet" id="closeCardModalBtn">關閉</button>
       <button class="btn btn-peach" id="downloadCardAgain">下載此張 PNG</button>
       <a class="btn btn-original" id="openCardOriginal" href="#" target="_blank" rel="noopener">開啟原圖・長按儲存</a>
@@ -1739,12 +1739,7 @@ function renderDeck(){
       <div class="s1-mag-issue"><span>VOL. 2027</span><strong>01</strong><small>PERSONAL ISSUE</small></div>
     </div>
     <div class="slide-fit-content">
-    <div class="s1-cover-layout">
-      <aside class="s1-cover-rail" aria-hidden="true">
-        <span class="s1-rail-no">01</span>
-        <span class="s1-rail-year">2027</span>
-        <span class="s1-rail-text">A LIFE IN PROGRESS · THE NEXT CHAPTER</span>
-      </aside>
+    <div class="s1-cover-layout s1-cover-layout-no-rail">
       <div class="s1-cover-main">
         <div class="s1-cover-intro">
           <span><i class="s1-red-dot"></i> THE NEXT CHAPTER / 2027 EDITION</span>
@@ -1937,50 +1932,82 @@ async function renderStoryCardToBlob(slideIndex){
     if(wasHidden) preview.classList.add('hidden');
     throw new Error(`找不到第 ${slideIndex} 張成果卡`);
   }
-  const rect=el.getBoundingClientRect();
-  const fullW=Math.round(rect.width);
-  const fullH=Math.round(rect.width*16/9);
-  const scale=1080/fullW;
 
-  const sourceCanvas=await window.html2canvas(el,{
-    scale,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,
-    width:fullW,height:fullH,
-    windowWidth:Math.max(document.documentElement.clientWidth,fullW),
+  // Capture the exact visible card dimensions and responsive viewport.
+  // The generated modal preview and downloaded PNG both use this same Blob URL.
+  const rect=el.getBoundingClientRect();
+  const fullW=Math.max(1,Math.round(rect.width));
+  const fullH=Math.max(1,Math.round(rect.height));
+  const scale=1080/fullW;
+  const originalFit=el.querySelector('.slide-fit-content');
+  const fitScale=originalFit?getComputedStyle(originalFit).getPropertyValue('--story-fit').trim():'1';
+
+  const captureOptions={
+    scale,
+    backgroundColor:null,
+    useCORS:true,
+    allowTaint:false,
+    logging:false,
+    width:fullW,
+    height:fullH,
+    windowWidth:window.innerWidth,
+    windowHeight:window.innerHeight,
+    scrollX:0,
+    scrollY:0,
     onclone:(doc)=>{
       const cloned=doc.getElementById(`slide-${slideIndex}`);
-      if(cloned){
-        cloned.style.width=`${fullW}px`;
-        cloned.style.height=`${fullH}px`;
-        cloned.style.minHeight='0';
-        cloned.style.aspectRatio='9 / 16';
-        cloned.style.maxHeight='none';
-        cloned.style.overflow='hidden';
-        const fit=cloned.querySelector('.slide-fit-content');
-        if(fit){
-          const original=el.querySelector('.slide-fit-content');
-          const fitScale=original?getComputedStyle(original).getPropertyValue('--story-fit').trim():'1';
-          fit.style.setProperty('--story-fit',fitScale||'1');
-        }
-      }
+      if(!cloned) return;
+      cloned.style.width=`${fullW}px`;
+      cloned.style.height=`${fullH}px`;
+      cloned.style.minHeight='0';
+      cloned.style.maxHeight='none';
+      cloned.style.aspectRatio='9 / 16';
+      cloned.style.overflow='hidden';
+      cloned.style.animation='none';
+      cloned.querySelectorAll('*').forEach(node=>{
+        node.style.animation='none';
+        node.style.transition='none';
+      });
+      const fit=cloned.querySelector('.slide-fit-content');
+      if(fit) fit.style.setProperty('--story-fit',fitScale||'1');
     }
-  });
-  if(wasHidden) preview.classList.add('hidden');
+  };
 
-  // Normalize every exported story card to an exact 1080 × 1920 canvas.
-  // The complete captured content is scaled proportionally and centered, never cropped.
-  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
+  let sourceCanvas;
+  try{
+    // foreignObjectRendering delegates layout/transform painting to the browser engine.
+    // This avoids html2canvas's partial reimplementation of vertical text and transformed elements.
+    sourceCanvas=await window.html2canvas(el,{...captureOptions,foreignObjectRendering:true});
+    if(!sourceCanvas||!sourceCanvas.width||!sourceCanvas.height) throw new Error('瀏覽器沒有產生有效的圖片');
+  }catch(primaryError){
+    console.warn('Native foreignObject capture unavailable; using standard html2canvas renderer.',primaryError);
+    sourceCanvas=await window.html2canvas(el,{...captureOptions,foreignObjectRendering:false});
+  }finally{
+    if(wasHidden) preview.classList.add('hidden');
+  }
+
+  // Normalize to a strict 1080 × 1920 PNG without cropping.
+  const canvas=document.createElement('canvas');
+  canvas.width=1080;canvas.height=1920;
   const ctx=canvas.getContext('2d');
+  if(!ctx) throw new Error('無法建立圖片畫布');
   const bgMap={1:'#f2f0e7',2:'#edf2f3',3:'#f8f0ea',4:'#eef2e9',5:'#f3efe6',6:'#f6f3ea'};
-  ctx.fillStyle=bgMap[slideIndex]||'#f5f3ec';ctx.fillRect(0,0,1080,1920);
-  const fitScale=Math.min(1080/sourceCanvas.width,1920/sourceCanvas.height);
-  const drawW=sourceCanvas.width*fitScale,drawH=sourceCanvas.height*fitScale;
-  const drawX=(1080-drawW)/2,drawY=(1920-drawH)/2;
+  ctx.fillStyle=bgMap[slideIndex]||'#f5f3ec';
+  ctx.fillRect(0,0,1080,1920);
+  const fitScaleOut=Math.min(1080/sourceCanvas.width,1920/sourceCanvas.height);
+  const drawW=sourceCanvas.width*fitScaleOut;
+  const drawH=sourceCanvas.height*fitScaleOut;
+  const drawX=(1080-drawW)/2;
+  const drawY=(1920-drawH)/2;
+  ctx.imageSmoothingEnabled=true;
+  ctx.imageSmoothingQuality='high';
   ctx.drawImage(sourceCanvas,drawX,drawY,drawW,drawH);
 
   const prefix=safeFilename(state.productName||'2027我的新版本');
   const fileName=`${prefix}_2027_手機卡_0${slideIndex}.png`;
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-  const url=blob?URL.createObjectURL(blob):canvas.toDataURL('image/png');
+  if(!blob) throw new Error('PNG 圖片轉檔失敗');
+  const url=URL.createObjectURL(blob);
   const result={blob,url,fileName};
   storyCardCache[slideIndex]=result;
   return result;
@@ -2181,7 +2208,7 @@ function printDeck(){
     .slide-sub,.slide:not(.slide-1) .slide-sub{font-size:8.5pt!important;line-height:1.45!important}
     .slide-bottom{font-size:6.5pt!important;padding-top:2.2mm!important}
     .slide-1{padding:5mm!important}
-    .slide-1 .s1-cover-layout{min-height:0!important;padding:5mm 0 3mm!important;grid-template-columns:7mm minmax(0,1fr)!important;gap:3mm!important}
+    .slide-1 .s1-cover-rail{display:none!important}.slide-1 .s1-cover-layout{min-height:0!important;padding:5mm 0 3mm!important;padding-left:0!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
     .slide-1 .s1-masthead-word{font-size:28pt!important}
     .slide-1 .s1-title{font-size:25pt!important}
     .slide-1 .s1-title-row{min-height:39mm!important}
@@ -2221,7 +2248,17 @@ function printDeck(){
     }
   `;
   printWindow.document.open();
-  printWindow.document.write(`<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHTML(safeFilename(state.productName))}｜2027 手機版成果卡</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet"><style>${styleText}\n${printOverrides}</style></head><body>${slideMarkup}<script>window.addEventListener('afterprint',()=>{window.close()},{once:true});<\/script></body></html>`);
+  printWindow.document.write(`<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHTML(safeFilename(state.productName))}｜2027 手機版成果卡</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet"><style>${styleText}\n${printOverrides}
+/* V19: clean cover margin — remove the cropped left rail numbers and vertical copy */
+.slide-1 .s1-cover-rail{display:none!important}
+.slide-1 .s1-cover-layout,
+.slide-1 .s1-cover-layout-no-rail{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:0!important;
+  padding-left:0!important;
+}
+.slide-1 .s1-cover-main{width:100%;min-width:0}
+</style></head><body>${slideMarkup}<script>window.addEventListener('afterprint',()=>{window.close()},{once:true});<\/script></body></html>`);
   printWindow.document.close();
   const launch=()=>{try{printWindow.focus();printWindow.print();}catch(e){showToast('無法啟動列印，請檢查瀏覽器設定。');}};
   const fr=printWindow.document.fonts&&printWindow.document.fonts.ready;
