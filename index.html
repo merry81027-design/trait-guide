@@ -321,12 +321,12 @@ input::placeholder,textarea::placeholder{color:#9aa39c}
 }
 .slide{
   width:min(100%,430px)!important;
-  aspect-ratio:auto!important;
+  aspect-ratio:9 / 16!important;
   height:auto!important;
-  min-height:680px!important;
+  min-height:0!important;
   max-height:none!important;
   overflow:hidden!important;
-  padding:24px 22px 18px!important;
+  padding:22px 21px 17px!important;
   border-radius:5px!important;
   display:flex!important;flex-direction:column!important;position:relative!important;
   background:#fffefa;box-shadow:0 10px 28px rgba(43,57,47,.07);
@@ -337,11 +337,16 @@ input::placeholder,textarea::placeholder{color:#9aa39c}
   padding-bottom:9px;border-bottom:1px solid rgba(118,139,121,.28);
 }
 .slide h3{
-  flex:0 0 auto;margin:14px 0 6px;color:#27352d;
+  flex:0 0 auto;margin:13px 0 6px;color:#27352d;
   font-family:var(--font-display);font-weight:700;
-  font-size:25px;line-height:1.32;letter-spacing:.02em;text-wrap:balance;
+  font-size:25px;line-height:1.34;letter-spacing:.02em;text-wrap:balance;
+  word-break:normal;overflow-wrap:normal;line-break:strict;
 }
-.slide-sub{flex:0 0 auto;color:#68776d;font-size:13px;line-height:1.55;margin-bottom:8px;letter-spacing:.025em}
+.slide:not(.slide-1) h3::after{
+  content:"";display:block;width:42px;height:2px;margin-top:9px;
+  background:linear-gradient(90deg,#bd795b 0 42%,#8fa18f 42% 100%);
+}
+.slide-sub{flex:0 0 auto;color:#68776d;font-size:12px;line-height:1.5;margin:0 0 7px;letter-spacing:.025em}
 .slide-bottom{
   flex:0 0 auto;display:flex;justify-content:space-between;gap:12px;
   margin-top:auto;padding-top:12px;color:#839087;font-size:9px;line-height:1.3;letter-spacing:.1em;
@@ -363,6 +368,24 @@ input::placeholder,textarea::placeholder{color:#9aa39c}
   border-color:#d4b7a5;background:#fbf3ec;color:#8e583b;
 }
 .copy-one.save-img-one:hover{background:#f7e8dc}
+
+/* Fixed 9:16 story-card canvas with adaptive inner content.
+   The inner story area is scaled as a whole when student answers are long. */
+.slide-fit-content{
+  --story-fit:1;
+  flex:1 1 auto;min-height:0;overflow:hidden;
+  width:calc(100% / var(--story-fit));
+  zoom:var(--story-fit);
+  transform-origin:top left;
+  display:flex;flex-direction:column;
+}
+.slide-fit-content > .s1-cover-layout,
+.slide-fit-content > .s2-grid,
+.slide-fit-content > .s3-stack,
+.slide-fit-content > .s4-grid,
+.slide-fit-content > .s5-grid,
+.slide-fit-content > .s6-body{flex:1 1 auto;min-height:0;}
+.slide-fit-content > .s1-cover-layout{height:100%;}
 
 /* Cover 01 · Japanese editorial magazine cover */
 .slide-1{
@@ -574,11 +597,11 @@ input::placeholder,textarea::placeholder{color:#9aa39c}
 .card-viewer-stage{
   min-width:0;min-height:0;width:100%;height:100%;
   display:flex;align-items:center;justify-content:center;
-  overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  overflow:hidden;overscroll-behavior:contain;padding:2px;
 }
 .modal-preview-img{
   display:block;width:auto;height:auto;max-width:100%;max-height:100%;
-  object-fit:contain;object-position:center;margin:0 auto;border-radius:5px;
+  aspect-ratio:9 / 16;object-fit:contain;object-position:center;margin:0 auto;border-radius:5px;
   box-shadow:0 12px 40px rgba(0,0,0,.35);
   pointer-events:auto!important;touch-action:pan-y pinch-zoom!important;
   -webkit-touch-callout:default!important;
@@ -623,10 +646,10 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
   .step-actions .btn{flex:1;min-height:50px;border-radius:15px;font-size:16px;padding:9px 12px}
   .metric-row{grid-template-columns:1fr 90px}
   .slide-preview{gap:22px}
-  .slide{width:min(100%,390px)!important;min-height:580px!important;padding:19px 17px 15px!important}
+  .slide{width:min(100%,390px)!important;aspect-ratio:9 / 16!important;height:auto!important;min-height:0!important;padding:18px 16px 14px!important}
   .slide-actions,.six-gallery-top,.six-gallery-item{width:min(100%,390px)}
-  .slide h3{font-size:22px}
-  .slide-sub{font-size:12px}
+  .slide h3{font-size:22px;line-height:1.34;margin:10px 0 5px}
+  .slide-sub{font-size:11px;line-height:1.45;margin-bottom:5px}
   .slide-1{padding:17px 16px 14px!important}
   .s1-masthead-word{font-size:43px}
   .s1-cover-layout{grid-template-columns:21px minmax(0,1fr);gap:9px;padding:15px 0 10px}
@@ -675,6 +698,68 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
   .choice input:checked+label,.pill input:checked+label,.rating input:checked+label{animation:none!important}
   .conditional-field,.step-error{animation:none!important}
 }
+
+/* V18 · Compact, readable 9:16 cards on narrow devices */
+@media(max-width:650px){
+  .slide{gap:0}
+  .slide-top{font-size:9px;padding-bottom:7px;letter-spacing:.11em}
+  .slide h3{font-size:21px;letter-spacing:.015em}
+  .slide-sub{font-size:10.5px}
+  .slide-bottom{font-size:8px;padding-top:8px;letter-spacing:.07em}
+  .s1-cover-layout{padding:11px 0 8px 4px!important;grid-template-columns:19px minmax(0,1fr)!important;gap:8px!important}
+  .s1-title-row{min-height:112px!important;margin-top:7px;padding:8px 0 10px!important}
+  .s1-feature-grid{gap:7px;margin-top:8px}
+  .s1-feature-copy{padding:5px 0 7px}
+  .s1-feature-copy p{font-size:16px;line-height:1.35}
+  .s1-feature-copy small{font-size:9px;line-height:1.4}
+  .s1-pills{gap:4px}
+  .s1-pill{font-size:9px;padding:4px 6px}
+  .s1-player{margin-top:6px;padding-top:6px}
+  .s2-grid,.s3-stack,.s4-grid,.s5-grid{gap:7px;margin-top:7px}
+  .s2-card{padding:8px 9px}
+  .s2-label,.s5-card-title{font-size:9px;margin-bottom:5px}
+  .s2-timeline{gap:5px;padding-left:14px}
+  .s2-node{font-size:11px;line-height:1.35}
+  .s2-node::before{left:-14px;width:8px;height:8px}
+  .s2-right{gap:6px}
+  .s2-metric-val{font-size:17px}
+  .s2-tag{font-size:9px;padding:3px 5px}
+  .s2-trait-text{font-size:10px;line-height:1.4}
+  .s3-log{padding:8px 9px;gap:5px}
+  .s3-badge{font-size:8px;padding:3px 6px}
+  .s3-items{gap:4px}
+  .s3-item{font-size:10px;padding:4px 6px;line-height:1.35}
+  .s4-card{padding:8px 9px;gap:5px}
+  .s4-flow{gap:3px}
+  .s4-step{font-size:10px;line-height:1.33;padding:5px 7px}
+  .s4-step-tag{font-size:7px;margin-bottom:2px}
+  .s4-num{font-size:8px;padding:3px 6px}
+  .s5-card{padding:8px 9px}
+  .s5-pills{gap:4px}
+  .s5-pill{font-size:9px;padding:4px 6px}
+  .s5-sub-block{margin-top:6px;padding-top:6px}
+  .s5-gratitude{margin-top:7px;padding:8px 9px}
+  .s5-gratitude-title{font-size:8px;margin-bottom:3px}
+  .s5-gratitude-text{font-size:11px;line-height:1.4}
+  .s6-eyebrow{font-size:8px;margin-bottom:10px}
+  .s6-quote{font-size:23px;line-height:1.4}
+  .s6-capsule{margin-top:13px;padding:9px 10px}
+  .s6-capsule-label{font-size:8px}
+  .s6-capsule-text{font-size:10.5px;line-height:1.4}
+  .slide-6 .s6-stamp{right:12px;bottom:34px;width:62px;height:62px}
+  .slide-6 .slide-bottom{padding-right:68px}
+}
+@media(max-width:380px){
+  .slide{padding:15px 13px 12px!important}
+  .slide h3{font-size:19px}
+  .slide-sub{font-size:10px}
+  .s1-masthead-word{font-size:37px}
+  .s1-title{font-size:29px!important}
+  .s1-feature-copy p{font-size:14px}
+  .s2-node,.s3-item,.s4-step,.s5-pill{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){.slide{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
@@ -1036,12 +1121,12 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
       <!-- STEP 6 -->
       <section class="panel" id="step-6">
         <span class="step-tag">YOUR LIFE PITCH DECK · READY TO LAUNCH</span>
-        <h2>你的 2027 版本，<br class="mobile-only-break">六張手機成果卡完成。</h2>
-        <p class="lead">六張直式卡片皆會依你的內容完整展開、不被裁切。你可以一鍵轉成圖片直接長按儲存，或下載整組 PNG ZIP、另存 PDF。</p>
+        <h2>2027 版本<br>產品發表報告</h2>
+        <p class="lead">六張 9:16 成果卡已完成，可預覽、儲存 PNG 或另存 PDF。</p>
 
         <!-- 一鍵轉成六張可長按儲存的圖片 -->
         <div class="save-mode-bar screen-only" id="saveModeBar">
-          <p>📱 <strong>手機想直接長按存圖？</strong>點下方按鈕即可把六張卡轉成圖片，直接長按儲存到相簿！</p>
+          <p>📱 <strong>想存到手機？</strong>產生圖片後，長按即可儲存。</p>
           <button class="btn btn-primary" id="convertSixToImages">📷 產生六張可長按儲存的圖片</button>
         </div>
 
@@ -1051,7 +1136,7 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
         <!-- 六張完整預覽卡片 -->
         <div class="slide-preview" id="slidePreview"></div>
 
-        <div class="soft-note screen-only"><strong>手機版成果：</strong>每張卡片下方皆可點擊「📷 預覽圖片・長按儲存」單張檢視與存圖，或使用下方按鈕一次打包下載。</div>
+        <div class="soft-note screen-only"><strong>儲存方式：</strong>單張預覽長按存圖，或一次下載六張 PNG。</div>
 
         <div class="result-tools screen-only">
           <button class="btn btn-peach" id="exportCardBtn">✦ 下載年度規格總覽小卡 (PNG)</button>
@@ -1062,7 +1147,7 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
           <button class="btn btn-quiet" id="restart">清除並重新製作</button>
         </div>
 
-        <div class="hint screen-only">下載 PNG ZIP 可取得六張獨立高解析度圖片；另存 PDF 時會以每頁直式比例輸出。若背景顏色沒有出現，請在列印設定勾選「背景圖形」。</div>
+        <div class="hint screen-only">PDF 為 9:16 直式；請勾選「背景圖形」保留底色。</div>
         <div class="privacy-box">隱私提醒：所有回答只保存在目前這個瀏覽器，不會上傳給老師或其他網站。下載或列印後，若使用共用裝置，請按「清除並重新製作」移除本機紀錄。</div>
       </section>
     </section>
@@ -1093,7 +1178,7 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
     </div>
 
     <div class="card-viewer-footer">
-      <p class="card-viewer-note">在上方圖片上長按即可儲存至手機相簿；也可點擊下方按鈕下載或開啟原圖。</p>
+      <p class="card-viewer-note">長按圖片即可儲存；也可下載原圖。</p>
       <button class="btn btn-quiet" id="closeCardModalBtn">關閉</button>
       <button class="btn btn-peach" id="downloadCardAgain">下載此張 PNG</button>
       <a class="btn btn-original" id="openCardOriginal" href="#" target="_blank" rel="noopener">開啟原圖・長按儲存</a>
@@ -1174,6 +1259,7 @@ let activeModalDownloadUrl='';
 let activeModalDownloadName='';
 
 function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function editorialHeading(s){return escapeHTML(s).replace(/([：:；;。！？!?，,])/g,'$1<br>');}
 function showToast(s){const el=$('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
 function safeFilename(name){return (name||'2027版的我').trim().replace(/[\\/:*?"<>|]/g,'_')||'2027版的我';}
 
@@ -1652,6 +1738,7 @@ function renderDeck(){
       </div>
       <div class="s1-mag-issue"><span>VOL. 2027</span><strong>01</strong><small>PERSONAL ISSUE</small></div>
     </div>
+    <div class="slide-fit-content">
     <div class="s1-cover-layout">
       <aside class="s1-cover-rail" aria-hidden="true">
         <span class="s1-rail-no">01</span>
@@ -1666,7 +1753,7 @@ function renderDeck(){
         <div class="s1-title-row">
           <div class="s1-title-stack">
             <span class="s1-title-kicker">PRODUCT IDENTITY · PERSONAL PROFILE</span>
-            <h3 class="s1-title">${escapeHTML(name)}</h3>
+            <h3 class="s1-title">${editorialHeading(name)}</h3>
             <div class="s1-title-caption"><b>2027 全新登場</b><span>— THE NEXT VERSION OF ME</span></div>
           </div>
           <span class="s1-cover-number" aria-hidden="true">27</span>
@@ -1689,6 +1776,7 @@ function renderDeck(){
         </div>
       </div>
     </div>
+    </div>
     <div class="s1-cover-bottom">
       <span>SELF PORTRAIT / A LIFE IN PROGRESS</span>
       <span>MAKE ROOM FOR YOUR NEXT CHAPTER <b>✳</b></span>
@@ -1697,9 +1785,9 @@ function renderDeck(){
 
   const s2=`<article class="slide slide-2" id="slide-2">
     <div class="slide-top"><span>LIFE PITCH DECK · 2027</span><span>02 / 06</span></div>
-    <h3>2026 版本回顧：我走過的路</h3>
-    <div class="slide-sub">PREVIOUS VERSION · 今年的里程碑與使用紀錄</div>
-    <div class="s2-grid">
+    <h3>${editorialHeading('2026 版本回顧：我走過的路')}</h3>
+    <div class="slide-sub">PREVIOUS VERSION · 年度回顧</div>
+    <div class="slide-fit-content"><div class="s2-grid">
       <div class="s2-card">
         <span class="s2-label">2026 印象深刻的生活片段</span>
         <div class="s2-timeline">${(moments.length?moments:['留下一段讓自己印象深刻的回憶']).map(m=>`<div class="s2-node">${escapeHTML(m)}</div>`).join('')}</div>
@@ -1715,15 +1803,15 @@ function renderDeck(){
           <div class="s2-trait-text">${escapeHTML(chosen.length?chosen.join('\n'):'還在持續認識自己')}</div>
         </div>
       </div>
-    </div>
+    </div></div>
     <div class="slide-bottom"><span>2026 VERSION · EXPERIENCE LOG</span><span>${escapeHTML(name)}</span></div>
   </article>${slideActionBar(2)}`;
 
   const s3=`<article class="slide slide-3" id="slide-3">
     <div class="slide-top"><span>LIFE PITCH DECK · 2027</span><span>03 / 06</span></div>
-    <h3>Deprecation Notice：舊功能停用公告</h3>
-    <div class="slide-sub">針對「${escapeHTML(currentTrait()||'自我特質')}」的系統調校紀錄</div>
-    <div class="s3-stack">
+    <h3>${editorialHeading('Deprecation Notice：舊功能停用公告')}</h3>
+    <div class="slide-sub">針對「${escapeHTML(currentTrait()||'自我特質')}」的調整紀錄</div>
+    <div class="slide-fit-content"><div class="s3-stack">
       <div class="s3-log keep">
         <span class="s3-badge">+ KEEP · 想保留並持續使用的功能</span>
         <div class="s3-items">${(state.keeps.length?state.keeps:['保留對自己有幫助的部分']).map(x=>`<span class="s3-item">${escapeHTML(x)}</span>`).join('')}</div>
@@ -1736,7 +1824,7 @@ function renderDeck(){
         <span class="s3-badge">⚠ OVERUSE · 過度使用警訊</span>
         <div class="s3-items">${(state.warnings.length?state.warnings:['留意自己何時開始感到吃力']).map(x=>`<span class="s3-item">${escapeHTML(x)}</span>`).join('')}</div>
       </div>
-    </div>
+    </div></div>
     <div class="slide-bottom"><span>DEPRECATION NOTICE · CHANGELOG 2027</span><span>${escapeHTML(name)}</span></div>
   </article>${slideActionBar(3)}`;
 
@@ -1755,17 +1843,17 @@ function renderDeck(){
 
   const s4=`<article class="slide slide-4" id="slide-4">
     <div class="slide-top"><span>LIFE PITCH DECK · 2027</span><span>04 / 06</span></div>
-    <h3>2027 Roadmap：兩項新功能</h3>
-    <div class="slide-sub">WOOP 行動藍圖 · 把想做的改變變成具體計畫</div>
-    <div class="s4-grid">${goalCardHTML(1,g1)}${goalCardHTML(2,g2)}</div>
+    <h3>${editorialHeading('2027 Roadmap：兩項新功能')}</h3>
+    <div class="slide-sub">WOOP 行動藍圖 · 把目標變成計畫</div>
+    <div class="slide-fit-content"><div class="s4-grid">${goalCardHTML(1,g1)}${goalCardHTML(2,g2)}</div></div>
     <div class="slide-bottom"><span>WOOP · WISH / OUTCOME / OBSTACLE / PLAN</span><span>${escapeHTML(name)}</span></div>
   </article>${slideActionBar(4)}`;
 
   const s5=`<article class="slide slide-5" id="slide-5">
     <div class="slide-top"><span>LIFE PITCH DECK · 2027</span><span>05 / 06</span></div>
-    <h3>Resource Map：我的資源與支援系統</h3>
-    <div class="slide-sub">完成更新不是只靠一個人；盤點內部能力與外部支持</div>
-    <div class="s5-grid">
+    <h3>${editorialHeading('Resource Map：我的資源與支援系統')}</h3>
+    <div class="slide-sub">盤點已有能力，也看見支持你的人</div>
+    <div class="slide-fit-content"><div class="s5-grid">
       <div class="s5-card">
         <span class="s5-card-title">內建功能（內部資源）</span>
         <div class="s5-pills">${(innerList.length?innerList:strengths).map(x=>`<span class="s5-pill">${escapeHTML(x)}</span>`).join('')}</div>
@@ -1783,22 +1871,40 @@ function renderDeck(){
         </div>
       </div>
     </div>
-    ${gratitude?`<div class="s5-gratitude"><span class="s5-gratitude-title">💌 給支持我的人 · 微型道謝</span><p class="s5-gratitude-text">${escapeHTML(gratitude)}</p></div>`:''}
+    ${gratitude?`<div class="s5-gratitude"><span class="s5-gratitude-title">💌 給支持我的人 · 微型道謝</span><p class="s5-gratitude-text">${escapeHTML(gratitude)}</p></div>`:''}</div>
     <div class="slide-bottom"><span>RESOURCE INVENTORY · I AM NOT ALONE</span><span>${escapeHTML(name)}</span></div>
   </article>${slideActionBar(5)}`;
 
   const s6=`<article class="slide slide-6" id="slide-6">
     <div class="slide-top"><span>LIFE PITCH DECK · 2027</span><span>06 / 06</span></div>
-    <div class="s6-body">
+    <div class="slide-fit-content"><div class="s6-body">
       <div class="s6-eyebrow">ONE MORE THING · LAUNCHING 2027</div>
       <h3 class="s6-quote">「${escapeHTML(tagline)}」</h3>
       ${futureQ?`<div class="s6-capsule"><span class="s6-capsule-label">TIME CAPSULE · 給 2027 年底的自己</span><p class="s6-capsule-text">${escapeHTML(futureQ)}</p></div>`:''}
-    </div>
+    </div></div>
     ${buildStampSVG(name)}
     <div class="slide-bottom"><span>VERSION 2027 · STILL GROWING</span><span>${escapeHTML(name)}</span></div>
   </article>${slideActionBar(6)}`;
 
   $('slidePreview').innerHTML=s1+s2+s3+s4+s5+s6;
+  requestAnimationFrame(()=>fitStorySlides());
+}
+
+function fitStorySlides(){
+  document.querySelectorAll('#slidePreview .slide').forEach(slide=>{
+    const area=slide.querySelector('.slide-fit-content');
+    if(!area) return;
+    let scale=1;
+    area.style.setProperty('--story-fit','1');
+    // Reduce the inner editorial layout proportionally until it fits the 9:16 artboard.
+    for(let i=0;i<18;i++){
+      const overflow=area.scrollHeight-area.clientHeight;
+      if(overflow<=2) break;
+      scale=Math.max(.72,scale-.02);
+      area.style.setProperty('--story-fit',scale.toFixed(2));
+      if(scale<=.72) break;
+    }
+  });
 }
 
 /* =========================================================
@@ -1820,6 +1926,7 @@ async function renderStoryCardToBlob(slideIndex){
   if(storyCardCache[slideIndex]) return storyCardCache[slideIndex];
   await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas');
   if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+  fitStorySlides();
 
   const preview=$('slidePreview');
   const wasHidden=preview.classList.contains('hidden');
@@ -1832,10 +1939,10 @@ async function renderStoryCardToBlob(slideIndex){
   }
   const rect=el.getBoundingClientRect();
   const fullW=Math.round(rect.width);
-  const fullH=Math.round(Math.max(rect.height,el.scrollHeight));
+  const fullH=Math.round(rect.width*16/9);
   const scale=1080/fullW;
 
-  const canvas=await window.html2canvas(el,{
+  const sourceCanvas=await window.html2canvas(el,{
     scale,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,
     width:fullW,height:fullH,
     windowWidth:Math.max(document.documentElement.clientWidth,fullW),
@@ -1844,12 +1951,31 @@ async function renderStoryCardToBlob(slideIndex){
       if(cloned){
         cloned.style.width=`${fullW}px`;
         cloned.style.height=`${fullH}px`;
-        cloned.style.aspectRatio='auto';
+        cloned.style.minHeight='0';
+        cloned.style.aspectRatio='9 / 16';
         cloned.style.maxHeight='none';
+        cloned.style.overflow='hidden';
+        const fit=cloned.querySelector('.slide-fit-content');
+        if(fit){
+          const original=el.querySelector('.slide-fit-content');
+          const fitScale=original?getComputedStyle(original).getPropertyValue('--story-fit').trim():'1';
+          fit.style.setProperty('--story-fit',fitScale||'1');
+        }
       }
     }
   });
   if(wasHidden) preview.classList.add('hidden');
+
+  // Normalize every exported story card to an exact 1080 × 1920 canvas.
+  // The complete captured content is scaled proportionally and centered, never cropped.
+  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
+  const ctx=canvas.getContext('2d');
+  const bgMap={1:'#f2f0e7',2:'#edf2f3',3:'#f8f0ea',4:'#eef2e9',5:'#f3efe6',6:'#f6f3ea'};
+  ctx.fillStyle=bgMap[slideIndex]||'#f5f3ec';ctx.fillRect(0,0,1080,1920);
+  const fitScale=Math.min(1080/sourceCanvas.width,1920/sourceCanvas.height);
+  const drawW=sourceCanvas.width*fitScale,drawH=sourceCanvas.height*fitScale;
+  const drawX=(1080-drawW)/2,drawY=(1920-drawH)/2;
+  ctx.drawImage(sourceCanvas,drawX,drawY,drawW,drawH);
 
   const prefix=safeFilename(state.productName||'2027我的新版本');
   const fileName=`${prefix}_2027_手機卡_0${slideIndex}.png`;
@@ -1866,6 +1992,20 @@ function triggerDownloadUrl(url,fileName,toastMsg){
   a.href=url;a.download=fileName;a.rel='noopener';
   document.body.append(a);a.click();a.remove();
   if(toastMsg) showToast(toastMsg);
+}
+
+function fitCardModalImage(){
+  const stage=$('cardModal')?.querySelector('.card-viewer-stage');
+  const img=$('cardPreviewImg');
+  if(!stage||!img||!img.naturalWidth||!img.naturalHeight) return;
+  const maxW=Math.max(0,stage.clientWidth-8);
+  const maxH=Math.max(0,stage.clientHeight-8);
+  const ratio=9/16;
+  const width=Math.min(maxW,maxH*ratio);
+  const height=width/ratio;
+  img.style.width=`${Math.floor(width)}px`;
+  img.style.height=`${Math.floor(height)}px`;
+  img.style.maxWidth='100%';img.style.maxHeight='100%';
 }
 
 /* Open Fullscreen Modal for a specific Story Card (1..6) */
@@ -1886,9 +2026,11 @@ async function openStoryCardModal(slideIndex){
     activeModalDownloadUrl=res.url;
     activeModalDownloadName=res.fileName;
     const img=$('cardPreviewImg');
+    img.onload=fitCardModalImage;
     img.src=res.url;
     img.alt=`第 ${slideIndex} 張手機成果卡，長按圖片可儲存`;
     $('openCardOriginal').href=res.url;
+    requestAnimationFrame(fitCardModalImage);
   }catch(err){
     console.error(err);
     showToast('圖片產生失敗，請確認網路連線後重試。');
@@ -2375,8 +2517,10 @@ async function generateKeepsakeCard(){
   $('cardModalSub').textContent='9:16 · 完整預覽 · 長按圖片即可儲存';
   $('cardViewerNav').classList.add('hidden');
   const preview=$('cardPreviewImg');
+  preview.onload=fitCardModalImage;
   preview.src=imageUrl;
   preview.alt=`${name}｜2027 版本規格小卡，長按圖片可儲存`;
+  requestAnimationFrame(fitCardModalImage);
   $('openCardOriginal').href=imageUrl;
 
   triggerDownloadUrl(imageUrl,fileName,'2027 手機紀念卡已開始下載；也可以長按預覽圖片儲存。');
@@ -2487,6 +2631,7 @@ function bind(){
   $('modalPrevCard').addEventListener('click',()=>{if(activeModalMode==='story'&&activeModalSlide>1)openStoryCardModal(activeModalSlide-1);});
   $('modalNextCard').addEventListener('click',()=>{if(activeModalMode==='story'&&activeModalSlide<6)openStoryCardModal(activeModalSlide+1);});
   $('cardModal').addEventListener('click',e=>{if(e.target===$('cardModal'))closeCard();});
+  window.addEventListener('resize',()=>requestAnimationFrame(fitCardModalImage),{passive:true});
 
   window.addEventListener('beforeunload',()=>{
     if(lastCardObjectUrl) URL.revokeObjectURL(lastCardObjectUrl);
