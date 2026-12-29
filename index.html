@@ -767,6 +767,82 @@ input::placeholder,textarea::placeholder{color:#9aa39c}
 }
 @media(prefers-reduced-motion:reduce){.slide{scroll-behavior:auto}}
 
+
+
+/* V16 · Full-screen 9:16 card viewer, native long-press image save, mobile focus cleanup */
+.card-preview-backdrop{
+  position:fixed!important;inset:0!important;z-index:100!important;
+  display:flex;align-items:stretch;justify-content:stretch;
+  padding:0!important;overflow:hidden!important;
+  background:rgba(30,42,34,.97)!important;backdrop-filter:blur(10px);
+  overscroll-behavior:contain;
+}
+.card-preview-backdrop.hidden{display:none!important}
+.card-viewer{
+  width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;
+  padding: max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));
+  margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden;
+}
+.card-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;color:#fff}
+.card-viewer-head>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.card-viewer-head strong{font-family:var(--font-display);font-size:17px;font-weight:600;letter-spacing:.04em}
+.card-viewer-head span{font-family:var(--font-latin),var(--font-body);font-size:10px;letter-spacing:.12em;color:rgba(255,255,255,.65)}
+.card-viewer-head .modal-close{flex:0 0 38px;width:38px;height:38px;border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;font-size:23px}
+.card-viewer-stage{min-width:0;min-height:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.modal-preview-img{
+  display:block!important;width:auto!important;height:auto!important;
+  max-width:100%!important;max-height:100%!important;
+  aspect-ratio:9/16;object-fit:contain;object-position:center;
+  margin:0 auto!important;border:0!important;border-radius:3px!important;
+  box-shadow:0 12px 40px rgba(0,0,0,.28)!important;
+  pointer-events:auto!important;touch-action:pan-y pinch-zoom!important;
+  -webkit-touch-callout:default!important;-webkit-user-select:auto!important;user-select:auto!important;
+  -webkit-user-drag:auto!important;user-drag:element;
+}
+.card-viewer-footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;padding-top:2px}
+.card-viewer-note{grid-column:1/-1;margin:0;text-align:center;color:rgba(255,255,255,.76);font-size:12px;line-height:1.4}
+.card-viewer-footer .btn{width:100%;min-width:0;min-height:44px;padding:8px 10px;border-radius:13px;font-size:14px}
+.card-viewer-footer .btn-original{grid-column:1/-1;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;text-decoration:none}
+body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
+.slide-6{position:relative!important;overflow:hidden!important}
+.slide-6 .s6-body{padding-bottom:112px!important}
+.slide-6 .s6-stamp{
+  position:absolute!important;top:auto!important;left:auto!important;
+  right:18px!important;bottom:42px!important;width:78px!important;height:78px!important;
+  margin:0!important;display:block!important;z-index:2;
+}
+.slide-6 .slide-bottom{position:relative;z-index:3;padding-right:88px!important}
+
+/* Touch devices: remove the blue keyboard-focus square, keep direct selected/pressed feedback. */
+@media(hover:none) and (pointer:coarse){
+  .choice input:focus-visible+label,.pill input:focus-visible+label,.rating input:focus-visible+label,
+  .choice input:focus+label,.pill input:focus+label,.rating input:focus+label,
+  button:focus-visible{outline:none!important;outline-offset:0!important;box-shadow:none;}
+  .choice label,.pill label,.rating label,.btn,.step-nav{-webkit-tap-highlight-color:transparent!important;}
+  .choice input:checked+label,.pill input:checked+label,.rating input:checked+label{
+    outline:none!important;border-color:#91a891!important;background:var(--green-pale)!important;
+    color:var(--green-dark)!important;box-shadow:0 4px 13px rgba(69,101,75,.12)!important;
+  }
+  .choice label:active,.pill label:active,.rating label:active{
+    outline:none!important;transform:scale(.975);filter:brightness(.98);
+  }
+}
+@media(max-width:650px){
+  .card-viewer{padding-left:8px;padding-right:8px;gap:6px}
+  .card-viewer-head strong{font-size:16px}
+  .card-viewer-stage{padding:0 2px}
+  .modal-preview-img{max-width:100%!important;max-height:100%!important;width:auto!important;height:auto!important}
+  .card-viewer-footer{gap:7px}
+  .card-viewer-footer .btn{font-size:13px;min-height:43px}
+  .slide-6 .s6-body{padding:24px 8px 112px!important}
+  .slide-6 .s6-stamp{right:14px!important;bottom:42px!important;width:72px!important;height:72px!important;position:absolute!important;margin:0!important}
+  .slide-6 .slide-bottom{padding-right:80px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .card-viewer,.card-viewer-stage{scroll-behavior:auto}
+}
+
 </style>
 </head>
 <body>
@@ -1153,18 +1229,24 @@ input::placeholder,textarea::placeholder{color:#9aa39c}
   <div class="footer">LIFE PITCH DECK · 不是要成為完美的產品，而是更了解自己，並為下一個版本做出選擇。</div>
 </main>
 
-<!-- PNG Keepsake Preview Modal -->
-<div class="modal-backdrop hidden" id="cardModal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h3 id="cardModalTitle">2027 版本規格小卡</h3>
+<!-- PNG Keepsake Preview: fullscreen, fit-to-screen and native long-press save -->
+<div class="modal-backdrop card-preview-backdrop hidden" id="cardModal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+  <div class="card-viewer">
+    <div class="card-viewer-head">
+      <div>
+        <strong id="cardModalTitle">2027 版本規格小卡</strong>
+        <span>9:16 · 完整預覽</span>
+      </div>
       <button class="modal-close" id="closeCardModal" aria-label="關閉預覽">×</button>
     </div>
-    <p class="hint" style="margin-top:0">這張 9:16 手機小卡已縮放至完整預覽。你可以再次下載，或長按圖片儲存到相簿。</p>
-    <img id="cardPreviewImg" class="modal-preview-img" alt="2027 版本規格小卡預覽">
-    <div class="modal-actions">
+    <div class="card-viewer-stage">
+      <img id="cardPreviewImg" class="modal-preview-img" alt="2027 版本規格小卡預覽，可長按圖片儲存" draggable="true" loading="eager">
+    </div>
+    <div class="card-viewer-footer">
+      <p class="card-viewer-note">在圖片上長按可儲存至相簿；也可以開啟原圖再長按。</p>
       <button class="btn btn-quiet" id="closeCardModalBtn">關閉</button>
-      <button class="btn btn-peach" id="downloadCardAgain">再次下載 PNG</button>
+      <button class="btn btn-peach" id="downloadCardAgain">下載 PNG</button>
+      <a class="btn btn-original" id="openCardOriginal" href="#" target="_blank" rel="noopener">開啟原圖・長按儲存</a>
     </div>
   </div>
 </div>
@@ -1233,7 +1315,7 @@ const state={
   supportWays:[],gratitudeNote:'',tagline:'',futureQuestion:''
 };
 
-let toastTimer, lastCardDataUrl='';
+let toastTimer, lastCardDataUrl='', lastCardObjectUrl='';
 
 function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function showToast(s){const el=$('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300);}
@@ -2417,18 +2499,37 @@ async function generateKeepsakeCard(){
   ctx.fillText('MY 17 LIFE PITCH DECK  ·  STILL GROWING',M,footerY+10);
   ctx.textAlign='right';ctx.fillStyle=green;ctx.fillText('2027  /  PERSONAL EDITION',W-M,footerY+10);
 
-  lastCardDataUrl=canvas.toDataURL('image/png');
+  // Use a real PNG Blob URL for the preview. Mobile Safari can treat it as an image resource,
+  // which makes native long-press saving more reliable than an inline data URL.
+  const pngBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(lastCardObjectUrl){URL.revokeObjectURL(lastCardObjectUrl);lastCardObjectUrl='';}
+  if(pngBlob){
+    lastCardObjectUrl=URL.createObjectURL(pngBlob);
+    lastCardDataUrl='';
+  }else{
+    lastCardDataUrl=canvas.toDataURL('image/png');
+  }
+  const imageUrl=lastCardObjectUrl||lastCardDataUrl;
+  const fileName=`${safeFilename(state.productName)}_2027規格小卡.png`;
+  const preview=$('cardPreviewImg');
+  preview.src=imageUrl;
+  preview.alt=`${name}｜2027 版本規格小卡，長按圖片可儲存`;
+  const originalLink=$('openCardOriginal');
+  originalLink.href=imageUrl;
+  originalLink.download='';
   triggerCardDownload();
-  $('cardPreviewImg').src=lastCardDataUrl;
   $('cardModal').classList.remove('hidden');
+  document.body.classList.add('card-viewer-open');
 }
 function triggerCardDownload(){
-  if(!lastCardDataUrl) return;
+  const imageUrl=lastCardObjectUrl||lastCardDataUrl;
+  if(!imageUrl) return;
   const a=document.createElement('a');
-  a.href=lastCardDataUrl;
+  a.href=imageUrl;
   a.download=`${safeFilename(state.productName)}_2027規格小卡.png`;
+  a.rel='noopener';
   document.body.append(a);a.click();a.remove();
-  showToast('2027 手機紀念卡已開始下載！');
+  showToast('2027 手機紀念卡已開始下載；也可以長按預覽圖片儲存。');
 }
 
 async function copyText(text){
@@ -2491,11 +2592,12 @@ function bind(){
   $('downloadSixCards').addEventListener('click',downloadSixStoryCards);
 
   // Card Modal
-  const closeCard=()=>$('cardModal').classList.add('hidden');
+  const closeCard=()=>{$('cardModal').classList.add('hidden');document.body.classList.remove('card-viewer-open');};
   $('closeCardModal').addEventListener('click',closeCard);
   $('closeCardModalBtn').addEventListener('click',closeCard);
   $('downloadCardAgain').addEventListener('click',triggerCardDownload);
   $('cardModal').addEventListener('click',e=>{if(e.target===$('cardModal'))closeCard();});
+  window.addEventListener('beforeunload',()=>{if(lastCardObjectUrl)URL.revokeObjectURL(lastCardObjectUrl);});
 
   // Reset Modal
   const closeReset=()=>$('resetModal').classList.add('hidden');
