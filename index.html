@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <title>我的 17 歲發表會｜Life Pitch Deck</title>
-<!-- V21：年度規格小卡字級與對齊優化；PDF 改為同頁列印，避免行動裝置封鎖彈出視窗。 -->
+<!-- V22：PDF 改為直接以六張 PNG 合成 PDF 檔，避免手機瀏覽器無法開啟列印介面。 -->
 <style>
 :root{
   --bg:#f5f3ec;--paper:#fffefa;--ink:#26352e;--muted:#69766d;--line:#e2e5dc;
@@ -564,6 +564,14 @@ input::placeholder,textarea::placeholder{color:#9aa39c}
 .modal-head h3{margin:0;font-family:var(--font-display);font-size:20px;color:#2b4133}
 .modal-close{width:36px;height:36px;border-radius:50%;border:1px solid #dce3da;background:#fff;color:#556559;font-size:20px;display:grid;place-items:center}
 .modal-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:16px}
+
+.pdf-ready-card{max-width:460px}
+.pdf-ready-card p{color:#66736a;font-size:14px;line-height:1.7;margin:8px 0}
+.pdf-ready-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.pdf-ready-actions .btn{width:100%;min-height:48px;text-decoration:none}
+.pdf-ready-actions .pdf-open-link{grid-column:1/-1}
+.pdf-ready-help{padding:12px 14px;border-radius:13px;background:#edf2f4;color:#536873!important;font-size:13px!important}
+@media(max-width:520px){.pdf-ready-card{padding:20px 17px}.pdf-ready-actions{grid-template-columns:1fr}.pdf-ready-actions .pdf-open-link{grid-column:auto}}
 
 .card-preview-backdrop{
   position:fixed!important;inset:0!important;z-index:100!important;
@@ -1245,13 +1253,13 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
         <div class="result-tools screen-only">
           <button class="btn btn-peach" id="exportCardBtn">✦ 下載年度規格總覽小卡 (PNG)</button>
           <button class="btn btn-primary" id="downloadSixCards">下載六張 9:16 手機卡 (PNG ZIP)</button>
-          <button class="btn btn-quiet" id="printDeck">列印／另存 9:16 PDF</button>
+          <button class="btn btn-quiet" id="printDeck">產生六頁 9:16 PDF</button>
           <button class="btn btn-quiet" id="copyAll">複製全部成果卡文字</button>
           <button class="btn btn-quiet" id="downloadDeck">下載成果卡文字稿</button>
           <button class="btn btn-quiet" id="restart">清除並重新製作</button>
         </div>
 
-        <div class="hint screen-only">PDF 會以六頁 9:16 直式開啟瀏覽器列印功能；選擇「另存為 PDF」即可下載。若底色未顯示，請開啟「背景圖形」。</div>
+        <div class="hint screen-only">PDF 會直接由六張成果卡圖片組成，不需要開啟列印視窗。Android 可下載 PDF；iPhone／iPad 可開啟 PDF 後使用分享功能儲存到「檔案」。</div>
         <div class="privacy-box">隱私提醒：所有回答只保存在目前這個瀏覽器，不會上傳給老師或其他網站。下載或列印後，若使用共用裝置，請按「清除並重新製作」移除本機紀錄。</div>
       </section>
     </section>
@@ -1294,6 +1302,25 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
       <button class="btn btn-peach" id="downloadCardAgain">下載此張 PNG</button>
       <a class="btn btn-original" id="openCardOriginal" href="#" target="_blank" rel="noopener">開啟原圖・長按儲存</a>
     </div>
+  </div>
+</div>
+
+<!-- PDF Ready Modal: works without window.print or a popup being opened after async work -->
+<div class="modal-backdrop hidden" id="pdfReadyModal" role="dialog" aria-modal="true" aria-labelledby="pdfReadyTitle">
+  <div class="modal-card pdf-ready-card">
+    <div class="modal-head">
+      <div>
+        <h3 id="pdfReadyTitle">六頁 PDF 已準備完成</h3>
+        <p id="pdfReadyMessage">六張 9:16 成果卡已合併成一份 PDF。</p>
+      </div>
+      <button class="modal-close" id="closePdfReady" aria-label="關閉 PDF 視窗">×</button>
+    </div>
+    <div class="pdf-ready-actions">
+      <a class="btn btn-primary pdf-open-link" id="openPdfFile" href="#" target="_blank" rel="noopener">開啟 PDF</a>
+      <a class="btn btn-peach" id="downloadPdfFile" href="#" download="Life-Pitch-Deck-2027.pdf">下載 PDF</a>
+      <button class="btn btn-quiet" id="closePdfReadyBtn" type="button">完成</button>
+    </div>
+    <p class="pdf-ready-help">iPhone／iPad：點「開啟 PDF」，再使用分享按鈕選擇「儲存到檔案」。Android：點「下載 PDF」即可儲存。電腦可直接下載。</p>
   </div>
 </div>
 
@@ -1368,6 +1395,7 @@ let activeModalMode='overview'; // 'overview' | 'story'
 let activeModalSlide=1;
 let activeModalDownloadUrl='';
 let activeModalDownloadName='';
+let activePdfObjectUrl='';
 
 function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function editorialHeading(s){return escapeHTML(s).replace(/([：:；;。！？!?，,])/g,'$1<br>');}
@@ -2376,32 +2404,118 @@ function downloadText(){
 }
 
 /* =========================================================
-   Print / Save 9:16 PDF (Clean, without V15 mobile CSS leak)
+   Mobile-safe PDF export: build a real 6-page PDF from the
+   exact same 1080x1920 PNG cards used by the image preview.
+   No window.print(), popup, or additional PDF CDN is required.
    ========================================================= */
-function printDeck(){
-  save();
-  if(!$('slidePreview').querySelector('.slide')) renderDeck();
-  if(!window.print){
-    showToast('目前瀏覽器不支援列印，請改用 Chrome 或 Safari 開啟網站。');
-    return;
-  }
+function concatUint8(parts){
+  const total=parts.reduce((n,p)=>n+p.length,0);
+  const out=new Uint8Array(total);let offset=0;
+  for(const part of parts){out.set(part,offset);offset+=part.length;}
+  return out;
+}
+const pdfEncoder=new TextEncoder();
+const pdfAscii=s=>pdfEncoder.encode(s);
 
-  // Use the current page instead of window.open: mobile browsers often block print popups.
-  // The print stylesheet isolates the six 9:16 cards and keeps the original backgrounds.
-  const cleanup=()=>{
-    document.body.classList.remove('printing-deck');
-    window.removeEventListener('afterprint',cleanup);
-  };
-  window.addEventListener('afterprint',cleanup,{once:true});
-  document.body.classList.add('printing-deck');
+async function pngBlobToJpegBytes(pngBlob){
+  const sourceUrl=URL.createObjectURL(pngBlob);
   try{
-    // Force style/layout calculation before opening the native print sheet.
-    void document.documentElement.offsetHeight;
-    window.print();
+    const img=new Image();
+    img.decoding='async';
+    await new Promise((resolve,reject)=>{
+      img.onload=resolve;
+      img.onerror=()=>reject(new Error('成果卡圖片讀取失敗，請重新產生圖片後再試。'));
+      img.src=sourceUrl;
+    });
+    const canvas=document.createElement('canvas');
+    canvas.width=1080;canvas.height=1920;
+    const ctx=canvas.getContext('2d',{alpha:false});
+    if(!ctx) throw new Error('無法建立 PDF 圖片畫布。');
+    ctx.fillStyle='#f5f2e9';ctx.fillRect(0,0,1080,1920);
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,0,0,1080,1920);
+    const jpegBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.94));
+    if(!jpegBlob) throw new Error('圖片轉換失敗，請稍後重試。');
+    return new Uint8Array(await jpegBlob.arrayBuffer());
+  }finally{URL.revokeObjectURL(sourceUrl);}
+}
+
+function buildImagePdf(jpegPages){
+  const pageWidth=108/25.4*72;
+  const pageHeight=192/25.4*72;
+  const objects=[];
+  objects[1]=[pdfAscii('<< /Type /Catalog /Pages 2 0 R >>')];
+  const pageIds=jpegPages.map((_,i)=>3+i*3);
+  objects[2]=[pdfAscii(`<< /Type /Pages /Kids [${pageIds.map(id=>`${id} 0 R`).join(' ')}] /Count ${jpegPages.length} >>`)];
+
+  jpegPages.forEach((jpeg,i)=>{
+    const pageId=pageIds[i],contentId=pageId+1,imageId=pageId+2;
+    const content=pdfAscii(`q\n${pageWidth.toFixed(3)} 0 0 ${pageHeight.toFixed(3)} 0 0 cm\n/Im0 Do\nQ`);
+    objects[pageId]=[pdfAscii(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth.toFixed(3)} ${pageHeight.toFixed(3)}] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`)];
+    objects[contentId]=[
+      pdfAscii(`<< /Length ${content.length} >>\nstream\n`),content,pdfAscii('\nendstream')
+    ];
+    objects[imageId]=[
+      pdfAscii(`<< /Type /XObject /Subtype /Image /Width 1080 /Height 1920 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`),
+      jpeg,
+      pdfAscii('\nendstream')
+    ];
+  });
+
+  const chunks=[];let byteOffset=0;
+  const push=bytes=>{chunks.push(bytes);byteOffset+=bytes.length;};
+  push(new Uint8Array([37,80,68,70,45,49,46,52,10,37,226,227,207,211,10])); // %PDF-1.4 + binary marker
+  const offsets=[0];
+  for(let id=1;id<objects.length;id++){
+    offsets[id]=byteOffset;
+    push(pdfAscii(`${id} 0 obj\n`));
+    for(const part of objects[id]) push(part);
+    push(pdfAscii('\nendobj\n'));
+  }
+  const xrefOffset=byteOffset;
+  push(pdfAscii(`xref\n0 ${objects.length}\n0000000000 65535 f \n`));
+  for(let id=1;id<objects.length;id++) push(pdfAscii(`${String(offsets[id]).padStart(10,'0')} 00000 n \n`));
+  push(pdfAscii(`trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`));
+  return new Blob(chunks,{type:'application/pdf'});
+}
+
+function showPdfReady(blob){
+  if(activePdfObjectUrl) URL.revokeObjectURL(activePdfObjectUrl);
+  activePdfObjectUrl=URL.createObjectURL(blob);
+  const filename=`${safeFilename(state.productName||'2027我的新版本')}_六張手機成果卡.pdf`;
+  $('openPdfFile').href=activePdfObjectUrl;
+  $('downloadPdfFile').href=activePdfObjectUrl;
+  $('downloadPdfFile').download=filename;
+  $('pdfReadyMessage').textContent=`${filename} · 六頁直式 PDF · ${(blob.size/1024/1024).toFixed(1)} MB`;
+  $('pdfReadyModal').classList.remove('hidden');
+}
+
+async function printDeck(){
+  save();
+  const button=$('printDeck');
+  const originalText=button.textContent;
+  button.disabled=true;
+  const jpegPages=[];
+  try{
+    if(!$('slidePreview').querySelector('.slide')) renderDeck();
+    for(let i=1;i<=6;i++){
+      button.textContent=`製作 PDF（${i}/6）…`;
+      showToast(`正在整理第 ${i} 張成果卡…`);
+      const card=await renderStoryCardToBlob(i);
+      const jpeg=await pngBlobToJpegBytes(card.blob);
+      jpegPages.push(jpeg);
+    }
+    button.textContent='正在合併 PDF…';
+    const pdfBlob=buildImagePdf(jpegPages);
+    if(!pdfBlob||pdfBlob.size<1000) throw new Error('PDF 檔案沒有成功建立，請再試一次。');
+    showPdfReady(pdfBlob);
+    showToast('六頁 PDF 已完成，請選擇開啟或下載。');
   }catch(err){
-    cleanup();
-    console.error('Print failed:',err);
-    showToast('無法開啟列印視窗，請使用瀏覽器選單中的「列印」。');
+    console.error('PDF export failed:',err);
+    showToast(err&&err.message?`PDF 製作失敗：${err.message}`:'PDF 製作失敗，請重新整理頁面後再試。');
+  }finally{
+    button.disabled=false;
+    button.textContent=originalText;
   }
 }
 
@@ -2804,6 +2918,13 @@ function bind(){
   $('exportCardBtn').addEventListener('click',generateKeepsakeCard);
   $('downloadSixCards').addEventListener('click',downloadSixStoryCards);
 
+  // PDF-ready modal controls: links are clicked by the user after async generation,
+  // preserving the user gesture required by iOS/Android browsers.
+  const closePdfReady=()=>$('pdfReadyModal').classList.add('hidden');
+  $('closePdfReady').addEventListener('click',closePdfReady);
+  $('closePdfReadyBtn').addEventListener('click',closePdfReady);
+  $('pdfReadyModal').addEventListener('click',e=>{if(e.target===$('pdfReadyModal'))closePdfReady();});
+
   // Fullscreen Image Modal controls
   const closeCard=()=>{$('cardModal').classList.add('hidden');document.body.classList.remove('card-viewer-open');};
   $('closeCardModal').addEventListener('click',closeCard);
@@ -2816,6 +2937,7 @@ function bind(){
   window.addEventListener('resize',()=>requestAnimationFrame(()=>{fitCardModalImage();fitHtmlFallbackCard();}),{passive:true});
 
   window.addEventListener('beforeunload',()=>{
+    if(activePdfObjectUrl) URL.revokeObjectURL(activePdfObjectUrl);
     if(lastCardObjectUrl) URL.revokeObjectURL(lastCardObjectUrl);
     clearStoryCardCache();
   });
