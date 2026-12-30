@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <title>我的 17 歲發表會｜Life Pitch Deck</title>
-<!-- V17：移除手機點擊藍框與焦點方框、解除六張手機成果卡高度裁切、新增六張卡片長按儲存圖片與全螢幕翻頁檢視。 -->
+<!-- V20：修正封面主欄寬度，改善行動裝置圖片工具備援與空白預覽處理。 -->
 <style>
 :root{
   --bg:#f5f3ec;--paper:#fffefa;--ink:#26352e;--muted:#69766d;--line:#e2e5dc;
@@ -760,6 +760,53 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
 }
 @media(prefers-reduced-motion:reduce){.slide{scroll-behavior:auto}}
 
+
+
+/* V20 · Cover grid fix + reliable mobile preview / loading states */
+.slide-1 .s1-cover-layout-no-rail{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:0!important;
+  padding-left:0!important;
+}
+.slide-1 .s1-cover-layout-no-rail .s1-cover-main{
+  width:100%;min-width:0;grid-column:1/-1;
+}
+.card-viewer-stage{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:0;gap:8px;
+}
+.card-preview-status{
+  width:min(100%,420px);flex:0 0 auto;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:9px;padding:18px 16px;
+  color:rgba(255,255,255,.94);text-align:center;font-size:14px;line-height:1.55;
+}
+.card-preview-status strong{font-size:16px;font-weight:800}
+.card-preview-status p{margin:0;color:rgba(255,255,255,.78);font-size:13px}
+.card-preview-spinner{
+  width:28px;height:28px;border:3px solid rgba(255,255,255,.25);
+  border-top-color:#fff;border-radius:50%;animation:cardSpin .8s linear infinite;
+}
+@keyframes cardSpin{to{transform:rotate(360deg)}}
+.card-preview-status.error .card-preview-spinner{display:none}
+.card-preview-status .btn{min-height:38px;padding:7px 15px;font-size:13px}
+.card-html-fallback{
+  display:flex;flex:1 1 auto;min-height:0;width:100%;align-items:center;justify-content:center;
+  overflow:hidden;overscroll-behavior:contain;
+}
+.card-html-fallback .slide{
+  flex:0 0 auto!important;min-height:0!important;max-height:none!important;
+  aspect-ratio:9 / 16!important;margin:0!important;overflow:hidden!important;
+}
+.card-viewer-footer .btn:disabled{opacity:.42;cursor:not-allowed}
+.card-viewer-footer #retryCardRender{grid-column:1/-1}
+.card-viewer-footer .btn-original.is-disabled{opacity:.42;pointer-events:none}
+@media(max-width:650px){
+  .card-viewer-stage{gap:5px}
+  .card-preview-status{padding:10px 12px;font-size:13px}
+  .card-preview-status strong{font-size:14px}
+  .card-preview-status p{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.card-preview-spinner{animation:none}}
 </style>
 </head>
 <body>
@@ -1174,11 +1221,18 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
     </div>
 
     <div class="card-viewer-stage">
-      <img id="cardPreviewImg" class="modal-preview-img" alt="成果卡預覽，可長按圖片儲存" draggable="true" loading="eager">
+      <div class="card-preview-status" id="cardPreviewStatus" role="status" aria-live="polite">
+        <span class="card-preview-spinner" aria-hidden="true"></span>
+        <strong id="cardPreviewStatusTitle">正在準備成果卡圖片…</strong>
+        <p id="cardPreviewStatusText">完成後即可長按圖片儲存。</p>
+      </div>
+      <div class="card-html-fallback hidden" id="cardHtmlFallback"></div>
+      <img id="cardPreviewImg" class="modal-preview-img hidden" alt="成果卡預覽，可長按圖片儲存" draggable="true" loading="eager">
     </div>
 
     <div class="card-viewer-footer">
-      <p class="card-viewer-note">預覽與下載為同一張 PNG；長按圖片即可儲存，也可下載原圖。</p>
+      <p class="card-viewer-note" id="cardViewerNote">預覽與下載為同一張 PNG；長按圖片即可儲存，也可下載原圖。</p>
+      <button class="btn btn-quiet hidden" id="retryCardRender" type="button">重新產生圖片</button>
       <button class="btn btn-quiet" id="closeCardModalBtn">關閉</button>
       <button class="btn btn-peach" id="downloadCardAgain">下載此張 PNG</button>
       <a class="btn btn-original" id="openCardOriginal" href="#" target="_blank" rel="noopener">開啟原圖・長按儲存</a>
@@ -1909,7 +1963,11 @@ function loadExternalScript(src, globalName){
   if(window[globalName]) return Promise.resolve(window[globalName]);
   return new Promise((resolve,reject)=>{
     const existing=[...document.scripts].find(s=>s.src===src);
-    if(existing){existing.addEventListener('load',()=>resolve(window[globalName]),{once:true});existing.addEventListener('error',reject,{once:true});return;}
+    if(existing){
+      existing.addEventListener('load',()=>resolve(window[globalName]),{once:true});
+      existing.addEventListener('error',reject,{once:true});
+      return;
+    }
     const script=document.createElement('script');script.src=src;script.async=true;
     script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error(`${globalName} 載入失敗`));
     script.onerror=()=>reject(new Error(`${globalName} 載入失敗`));
@@ -1917,100 +1975,118 @@ function loadExternalScript(src, globalName){
   });
 }
 
+/* Load html2canvas from multiple CDNs so mobile networks can fall back. */
+let html2CanvasLoadPromise=null;
+async function loadHtml2Canvas(){
+  if(window.html2canvas) return window.html2canvas;
+  if(html2CanvasLoadPromise) return html2CanvasLoadPromise;
+  const sources=[
+    'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+    'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+  ];
+  html2CanvasLoadPromise=(async()=>{
+    for(const src of sources){
+      try{
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          const timer=setTimeout(()=>{script.remove();reject(new Error('圖片工具載入逾時'));},5500);
+          script.src=src;script.async=true;script.crossOrigin='anonymous';
+          script.onload=()=>{clearTimeout(timer);window.html2canvas?resolve():reject(new Error('圖片工具沒有正確啟動'));};
+          script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('此圖片來源無法連線'));};
+          document.head.append(script);
+        });
+        if(window.html2canvas) return window.html2canvas;
+      }catch(err){console.warn('html2canvas CDN failed:',src,err);}
+    }
+    throw new Error('無法載入圖片產生工具。請確認網路連線後重試；仍可先使用 PDF 保存成果。');
+  })();
+  try{return await html2CanvasLoadPromise;}
+  finally{html2CanvasLoadPromise=null;}
+}
+
 async function renderStoryCardToBlob(slideIndex){
   if(storyCardCache[slideIndex]) return storyCardCache[slideIndex];
-  await loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas');
-  if(document.fonts&&document.fonts.ready) await document.fonts.ready;
-  fitStorySlides();
+  await loadHtml2Canvas();
+  if(document.fonts&&document.fonts.ready){try{await document.fonts.ready;}catch(_e){}}
 
   const preview=$('slidePreview');
   const wasHidden=preview.classList.contains('hidden');
   if(wasHidden) preview.classList.remove('hidden');
+  const stepPanel=$('step-6');
+  const wasStepHidden=stepPanel&&!stepPanel.classList.contains('active');
+  if(wasStepHidden&&stepPanel) stepPanel.classList.add('active');
 
-  const el=$(`slide-${slideIndex}`);
-  if(!el){
-    if(wasHidden) preview.classList.add('hidden');
-    throw new Error(`找不到第 ${slideIndex} 張成果卡`);
-  }
-
-  // Capture the exact visible card dimensions and responsive viewport.
-  // The generated modal preview and downloaded PNG both use this same Blob URL.
-  const rect=el.getBoundingClientRect();
-  const fullW=Math.max(1,Math.round(rect.width));
-  const fullH=Math.max(1,Math.round(rect.height));
-  const scale=1080/fullW;
-  const originalFit=el.querySelector('.slide-fit-content');
-  const fitScale=originalFit?getComputedStyle(originalFit).getPropertyValue('--story-fit').trim():'1';
-
-  const captureOptions={
-    scale,
-    backgroundColor:null,
-    useCORS:true,
-    allowTaint:false,
-    logging:false,
-    width:fullW,
-    height:fullH,
-    windowWidth:window.innerWidth,
-    windowHeight:window.innerHeight,
-    scrollX:0,
-    scrollY:0,
-    onclone:(doc)=>{
-      const cloned=doc.getElementById(`slide-${slideIndex}`);
-      if(!cloned) return;
-      cloned.style.width=`${fullW}px`;
-      cloned.style.height=`${fullH}px`;
-      cloned.style.minHeight='0';
-      cloned.style.maxHeight='none';
-      cloned.style.aspectRatio='9 / 16';
-      cloned.style.overflow='hidden';
-      cloned.style.animation='none';
-      cloned.querySelectorAll('*').forEach(node=>{
-        node.style.animation='none';
-        node.style.transition='none';
-      });
-      const fit=cloned.querySelector('.slide-fit-content');
-      if(fit) fit.style.setProperty('--story-fit',fitScale||'1');
-    }
-  };
-
-  let sourceCanvas;
   try{
-    // foreignObjectRendering delegates layout/transform painting to the browser engine.
-    // This avoids html2canvas's partial reimplementation of vertical text and transformed elements.
-    sourceCanvas=await window.html2canvas(el,{...captureOptions,foreignObjectRendering:true});
-    if(!sourceCanvas||!sourceCanvas.width||!sourceCanvas.height) throw new Error('瀏覽器沒有產生有效的圖片');
-  }catch(primaryError){
-    console.warn('Native foreignObject capture unavailable; using standard html2canvas renderer.',primaryError);
-    sourceCanvas=await window.html2canvas(el,{...captureOptions,foreignObjectRendering:false});
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    fitStorySlides();
+    const el=$(`slide-${slideIndex}`);
+    if(!el) throw new Error(`找不到第 ${slideIndex} 張成果卡`);
+
+    const rect=el.getBoundingClientRect();
+    const fullW=Math.max(1,Math.round(rect.width));
+    const fullH=Math.max(1,Math.round(rect.height));
+    if(fullW<80||fullH<120) throw new Error('成果卡目前沒有可擷取的尺寸，請回到成果卡頁面後再試一次。');
+    const scale=1080/fullW;
+    const originalFit=el.querySelector('.slide-fit-content');
+    const fitScale=originalFit?getComputedStyle(originalFit).getPropertyValue('--story-fit').trim():'1';
+
+    const captureOptions={
+      scale,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,
+      width:fullW,height:fullH,
+      windowWidth:Math.max(window.innerWidth,fullW),windowHeight:Math.max(window.innerHeight,fullH),
+      scrollX:0,scrollY:0,
+      onclone:(doc)=>{
+        const cloned=doc.getElementById(`slide-${slideIndex}`);
+        if(!cloned) return;
+        cloned.style.width=`${fullW}px`;
+        cloned.style.height=`${fullH}px`;
+        cloned.style.minHeight='0';cloned.style.maxHeight='none';
+        cloned.style.aspectRatio='9 / 16';cloned.style.overflow='hidden';cloned.style.animation='none';
+        cloned.querySelectorAll('*').forEach(node=>{node.style.animation='none';node.style.transition='none';});
+        const fit=cloned.querySelector('.slide-fit-content');
+        if(fit) fit.style.setProperty('--story-fit',fitScale||'1');
+        const cover=cloned.querySelector('.s1-cover-layout-no-rail');
+        if(cover){
+          cover.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
+          cover.style.setProperty('gap','0','important');
+          cover.style.setProperty('padding-left','0','important');
+        }
+      }
+    };
+
+    let sourceCanvas;
+    try{
+      // Standard rendering first: more compatible with Android/iOS mobile browsers.
+      sourceCanvas=await window.html2canvas(el,{...captureOptions,foreignObjectRendering:false});
+      if(!sourceCanvas||!sourceCanvas.width||!sourceCanvas.height) throw new Error('一般圖片擷取沒有產生有效圖片');
+    }catch(primaryError){
+      console.warn('Standard html2canvas failed; retrying with foreignObject rendering.',primaryError);
+      sourceCanvas=await window.html2canvas(el,{...captureOptions,foreignObjectRendering:true});
+      if(!sourceCanvas||!sourceCanvas.width||!sourceCanvas.height) throw new Error('兩種圖片擷取方式都未成功');
+    }
+
+    const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;
+    const ctx=canvas.getContext('2d');
+    if(!ctx) throw new Error('無法建立圖片畫布');
+    const bgMap={1:'#f2f0e7',2:'#edf2f3',3:'#f8f0ea',4:'#eef2e9',5:'#f3efe6',6:'#f6f3ea'};
+    ctx.fillStyle=bgMap[slideIndex]||'#f5f3ec';ctx.fillRect(0,0,1080,1920);
+    const fitScaleOut=Math.min(1080/sourceCanvas.width,1920/sourceCanvas.height);
+    const drawW=sourceCanvas.width*fitScaleOut,drawH=sourceCanvas.height*fitScaleOut;
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(sourceCanvas,(1080-drawW)/2,(1920-drawH)/2,drawW,drawH);
+
+    const prefix=safeFilename(state.productName||'2027我的新版本');
+    const fileName=`${prefix}_2027_手機卡_0${slideIndex}.png`;
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!blob) throw new Error('PNG 圖片轉檔失敗');
+    const url=URL.createObjectURL(blob);
+    const result={blob,url,fileName};storyCardCache[slideIndex]=result;
+    return result;
   }finally{
     if(wasHidden) preview.classList.add('hidden');
+    if(wasStepHidden&&stepPanel) stepPanel.classList.remove('active');
   }
-
-  // Normalize to a strict 1080 × 1920 PNG without cropping.
-  const canvas=document.createElement('canvas');
-  canvas.width=1080;canvas.height=1920;
-  const ctx=canvas.getContext('2d');
-  if(!ctx) throw new Error('無法建立圖片畫布');
-  const bgMap={1:'#f2f0e7',2:'#edf2f3',3:'#f8f0ea',4:'#eef2e9',5:'#f3efe6',6:'#f6f3ea'};
-  ctx.fillStyle=bgMap[slideIndex]||'#f5f3ec';
-  ctx.fillRect(0,0,1080,1920);
-  const fitScaleOut=Math.min(1080/sourceCanvas.width,1920/sourceCanvas.height);
-  const drawW=sourceCanvas.width*fitScaleOut;
-  const drawH=sourceCanvas.height*fitScaleOut;
-  const drawX=(1080-drawW)/2;
-  const drawY=(1920-drawH)/2;
-  ctx.imageSmoothingEnabled=true;
-  ctx.imageSmoothingQuality='high';
-  ctx.drawImage(sourceCanvas,drawX,drawY,drawW,drawH);
-
-  const prefix=safeFilename(state.productName||'2027我的新版本');
-  const fileName=`${prefix}_2027_手機卡_0${slideIndex}.png`;
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-  if(!blob) throw new Error('PNG 圖片轉檔失敗');
-  const url=URL.createObjectURL(blob);
-  const result={blob,url,fileName};
-  storyCardCache[slideIndex]=result;
-  return result;
 }
 
 function triggerDownloadUrl(url,fileName,toastMsg){
@@ -2025,46 +2101,113 @@ function fitCardModalImage(){
   const stage=$('cardModal')?.querySelector('.card-viewer-stage');
   const img=$('cardPreviewImg');
   if(!stage||!img||!img.naturalWidth||!img.naturalHeight) return;
-  const maxW=Math.max(0,stage.clientWidth-8);
-  const maxH=Math.max(0,stage.clientHeight-8);
-  const ratio=9/16;
-  const width=Math.min(maxW,maxH*ratio);
-  const height=width/ratio;
-  img.style.width=`${Math.floor(width)}px`;
-  img.style.height=`${Math.floor(height)}px`;
+  const maxW=Math.max(0,stage.clientWidth-8),maxH=Math.max(0,stage.clientHeight-8);
+  const ratio=img.naturalWidth/img.naturalHeight;
+  const width=Math.min(maxW,maxH*ratio),height=width/ratio;
+  img.style.width=`${Math.floor(width)}px`;img.style.height=`${Math.floor(height)}px`;
   img.style.maxWidth='100%';img.style.maxHeight='100%';
+}
+
+function fitHtmlFallbackCard(){
+  const stage=$('cardModal')?.querySelector('.card-viewer-stage');
+  const fallback=$('cardHtmlFallback'),card=fallback?.firstElementChild;
+  if(!stage||!fallback||!card||fallback.classList.contains('hidden')) return;
+  const maxW=Math.max(120,stage.clientWidth-10),maxH=Math.max(180,stage.clientHeight-8);
+  const width=Math.floor(Math.min(maxW,maxH*9/16)),height=Math.floor(width*16/9);
+  card.style.setProperty('width',`${width}px`,'important');
+  card.style.setProperty('height',`${height}px`,'important');
+  card.style.setProperty('min-height','0','important');
+  card.style.setProperty('max-height',`${height}px`,'important');
+  card.style.setProperty('aspect-ratio','9 / 16','important');
+  card.style.setProperty('overflow','hidden','important');
+  const cover=card.querySelector('.s1-cover-layout-no-rail');
+  if(cover){
+    cover.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
+    cover.style.setProperty('gap','0','important');
+    cover.style.setProperty('padding-left','0','important');
+  }
+}
+
+function setCardPreviewStatus(title,text,isError=false){
+  const status=$('cardPreviewStatus');
+  status.classList.remove('hidden','error');
+  status.classList.toggle('error',!!isError);
+  $('cardPreviewStatusTitle').textContent=title;
+  $('cardPreviewStatusText').textContent=text;
+  $('retryCardRender').classList.toggle('hidden',!isError);
+}
+
+function showHtmlCardFallback(slideIndex,error){
+  const source=$(`slide-${slideIndex}`),fallback=$('cardHtmlFallback'),img=$('cardPreviewImg');
+  if(img){img.removeAttribute('src');img.classList.add('hidden');}
+  fallback.innerHTML='';
+  if(source){
+    const clone=source.cloneNode(true);clone.removeAttribute('id');
+    clone.querySelectorAll('.slide-actions').forEach(node=>node.remove());
+    clone.style.setProperty('width','100%','important');
+    clone.style.setProperty('height','auto','important');
+    clone.style.setProperty('max-width','100%','important');
+    clone.style.setProperty('min-height','0','important');
+    clone.style.setProperty('max-height','none','important');
+    const cover=clone.querySelector('.s1-cover-layout-no-rail');
+    if(cover){
+      cover.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
+      cover.style.setProperty('gap','0','important');
+      cover.style.setProperty('padding-left','0','important');
+    }
+    fallback.append(clone);fallback.classList.remove('hidden');
+    requestAnimationFrame(fitHtmlFallbackCard);
+  }
+  activeModalDownloadUrl='';
+  $('cardPreviewStatus').classList.add('hidden');
+  $('downloadCardAgain').disabled=true;
+  $('openCardOriginal').removeAttribute('href');
+  $('openCardOriginal').classList.add('is-disabled');
+  if(source){
+    $('cardViewerNote').textContent='目前顯示網頁版預覽。圖片轉檔暫不可用，可重新產生圖片；也可以使用 PDF 保存完整成果。';
+    $('retryCardRender').classList.remove('hidden');
+  }else{
+    $('cardViewerNote').textContent='找不到這張成果卡，請回到成果卡頁面重新產生。';
+    $('retryCardRender').classList.add('hidden');
+  }
+  console.warn('Story-card image generation failed:',error);
 }
 
 /* Open Fullscreen Modal for a specific Story Card (1..6) */
 async function openStoryCardModal(slideIndex){
-  activeModalMode='story';
-  activeModalSlide=slideIndex;
+  activeModalMode='story';activeModalSlide=slideIndex;
   $('cardModalTitle').textContent=`第 ${slideIndex} 張手機成果卡`;
-  $('cardModalSub').textContent=`第 ${slideIndex} / 6 張 · 長按圖片即可儲存`;
+  $('cardModalSub').textContent=`第 ${slideIndex} / 6 張 · 9:16 完整預覽`;
   $('cardViewerNav').classList.remove('hidden');
   $('modalCardCounter').textContent=`${slideIndex} / 6`;
-  $('modalPrevCard').disabled=slideIndex<=1;
-  $('modalNextCard').disabled=slideIndex>=6;
-  $('cardModal').classList.remove('hidden');
-  document.body.classList.add('card-viewer-open');
-
+  $('modalPrevCard').disabled=slideIndex<=1;$('modalNextCard').disabled=slideIndex>=6;
+  const img=$('cardPreviewImg');
+  img.classList.add('hidden');img.removeAttribute('src');
+  $('cardHtmlFallback').classList.add('hidden');$('cardHtmlFallback').innerHTML='';
+  $('downloadCardAgain').disabled=true;
+  $('openCardOriginal').removeAttribute('href');$('openCardOriginal').classList.add('is-disabled');
+  setCardPreviewStatus('正在製作成果卡圖片…','請稍候，完成後即可長按圖片儲存。',false);
+  $('cardModal').classList.remove('hidden');document.body.classList.add('card-viewer-open');
   try{
     const res=await renderStoryCardToBlob(slideIndex);
-    activeModalDownloadUrl=res.url;
-    activeModalDownloadName=res.fileName;
-    const img=$('cardPreviewImg');
-    img.onload=fitCardModalImage;
-    img.src=res.url;
+    activeModalDownloadUrl=res.url;activeModalDownloadName=res.fileName;
     img.alt=`第 ${slideIndex} 張手機成果卡，長按圖片可儲存`;
-    $('openCardOriginal').href=res.url;
+    img.src=res.url;
+    if(typeof img.decode==='function') await img.decode();
+    else await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('圖片載入失敗'));});
+    img.classList.remove('hidden');
+    $('cardHtmlFallback').classList.add('hidden');$('cardPreviewStatus').classList.add('hidden');
+    $('openCardOriginal').href=res.url;$('openCardOriginal').classList.remove('is-disabled');
+    $('retryCardRender').classList.add('hidden');
+    $('cardViewerNote').textContent='預覽與下載為同一張 PNG；長按圖片即可儲存，也可下載原圖。';
+    $('downloadCardAgain').disabled=false;
     requestAnimationFrame(fitCardModalImage);
   }catch(err){
-    console.error(err);
-    showToast('圖片產生失敗，請確認網路連線後重試。');
+    showHtmlCardFallback(slideIndex,err);
+    showToast('圖片工具暫時無法使用；已改顯示網頁預覽。');
   }
 }
 
-/* One-tap convert all 6 cards into long-pressable <img> gallery directly in Step 6 */
 async function convertAllSixToGallery(){
   save();
   if(!$('slidePreview').querySelector('.slide')) renderDeck();
@@ -2664,11 +2807,12 @@ function bind(){
   const closeCard=()=>{$('cardModal').classList.add('hidden');document.body.classList.remove('card-viewer-open');};
   $('closeCardModal').addEventListener('click',closeCard);
   $('closeCardModalBtn').addEventListener('click',closeCard);
-  $('downloadCardAgain').addEventListener('click',()=>triggerDownloadUrl(activeModalDownloadUrl,activeModalDownloadName,'圖片已開始下載；也可以長按預覽圖片儲存。'));
+  $('downloadCardAgain').addEventListener('click',()=>{if(activeModalDownloadUrl) triggerDownloadUrl(activeModalDownloadUrl,activeModalDownloadName,'圖片已開始下載；也可以長按預覽圖片儲存。');});
+  $('retryCardRender').addEventListener('click',()=>openStoryCardModal(activeModalSlide));
   $('modalPrevCard').addEventListener('click',()=>{if(activeModalMode==='story'&&activeModalSlide>1)openStoryCardModal(activeModalSlide-1);});
   $('modalNextCard').addEventListener('click',()=>{if(activeModalMode==='story'&&activeModalSlide<6)openStoryCardModal(activeModalSlide+1);});
   $('cardModal').addEventListener('click',e=>{if(e.target===$('cardModal'))closeCard();});
-  window.addEventListener('resize',()=>requestAnimationFrame(fitCardModalImage),{passive:true});
+  window.addEventListener('resize',()=>requestAnimationFrame(()=>{fitCardModalImage();fitHtmlFallbackCard();}),{passive:true});
 
   window.addEventListener('beforeunload',()=>{
     if(lastCardObjectUrl) URL.revokeObjectURL(lastCardObjectUrl);

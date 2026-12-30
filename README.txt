@@ -1,11 +1,21 @@
-Life Pitch Deck V19
+Life Pitch Deck V20
 
-本版修正：
-1. 六張成果卡的 PNG 改採 html2canvas foreignObjectRendering 優先擷取，盡量由瀏覽器原生排版繪製，降低旋轉文字與版面差異。若瀏覽器不支援，會自動退回標準擷取方式。
-2. 預覽圖與下載圖共用同一個 PNG Blob，避免兩條輸出路徑產生不同版面。
-3. 第一張封面移除左側 01、2027 與垂直裝飾文字，避免邊緣裁切及垂直文字擷取問題。
-4. PNG 輸出固定為 1080 × 1920 px。
+內容
+- index.html：網站完整程式碼
 
-部署：以本專案 index.html 取代 GitHub Repository 根目錄中的 index.html，Commit 後由 Vercel 自動部署。
+更新方式
+1. 將 index.html 放到原本 GitHub Repository 的根目錄。
+2. 取代舊版 index.html。
+3. Commit changes。
+4. Vercel 會依原本的 GitHub 連線自動重新部署。
 
-注意：圖片產生仍需載入 html2canvas CDN；學生作答資料仍保存在本機瀏覽器。
+本版修正
+- 修正第一張封面在手機版被壓成窄直欄的 CSS Grid 欄位設定。
+- 修正圖片產生失敗時，預覽層空白且錯誤訊息被成功訊息覆蓋的問題。
+- 圖片轉檔失敗時顯示完整網頁版成果卡作為備援，並提供重新產生按鈕。
+- 保留原本學生在瀏覽器的 localStorage 資料鍵，不主動清除既有填答。
+
+備註
+- PNG 下載依賴 html2canvas，程式會依序嘗試 jsDelivr、cdnjs、unpkg 三個 CDN。
+- 若學生所在網路無法載入圖片工具，仍可在預覽視窗查看網頁版卡片，並可使用網站原有的 PDF 輸出功能保存成果；此時無法長按網頁版 HTML 預覽作為 PNG 儲存，請使用重試、下載 PNG 或 PDF 備援。
+- 建議部署後在實際使用的 iOS / Android 瀏覽器各測試一次 PNG 產生與長按儲存。
