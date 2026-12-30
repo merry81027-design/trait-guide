@@ -1,5 +1,10 @@
-Life Pitch Deck V22
+Life Pitch Deck V23
 
-更新方式：以此資料夾中的 index.html 取代 GitHub 專案根目錄的 index.html，Commit 後由 Vercel 自動部署。
+此版本只調整 PDF 匯出時的文字排版，不更動一般網頁預覽與 PNG 成果卡：
+- PDF 專用渲染停用 CJK 比例標點字距設定，統一字距與換行規則。
+- 中文開引號、閉引號及冒號會與相鄰文字保持連接，降低標點與文字重疊。
+- 第四頁 WOOP 區塊增加行距，並保留額外垂直空間。
+- PNG 預覽、PNG 下載及既有 PDF 合成流程維持不變。
 
-PDF 匯出已改為瀏覽器端直接合成六頁 PDF，不依賴 window.print() 或額外 PDF CDN。手機上產生完成後，請在對話框中點選「開啟 PDF」或「下載 PDF」。iPhone/iPad 可開啟後使用分享功能儲存到「檔案」。
+部署方式：以本專案的 index.html 取代 GitHub repository 根目錄的 index.html，Commit 後由 Vercel 自動部署。
+學生原有的 localStorage 資料鍵未更動。

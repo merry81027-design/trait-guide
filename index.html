@@ -2090,8 +2090,11 @@ async function loadHtml2Canvas(){
   finally{html2CanvasLoadPromise=null;}
 }
 
-async function renderStoryCardToBlob(slideIndex){
-  if(storyCardCache[slideIndex]) return storyCardCache[slideIndex];
+async function renderStoryCardToBlob(slideIndex, options={}){
+  const pdfSafe=options.pdfSafe===true;
+  // Keep the normal PNG cache untouched. PDF uses a separate typography-safe render
+  // so the six downloadable story PNGs retain their current appearance.
+  if(!pdfSafe && storyCardCache[slideIndex]) return storyCardCache[slideIndex];
   await loadHtml2Canvas();
   if(document.fonts&&document.fonts.ready){try{await document.fonts.ready;}catch(_e){}}
 
@@ -2124,13 +2127,78 @@ async function renderStoryCardToBlob(slideIndex){
       onclone:(doc)=>{
         const cloned=doc.getElementById(`slide-${slideIndex}`);
         if(!cloned) return;
+        if(pdfSafe){
+          doc.body.classList.add('pdf-export-safe');
+          const safeStyle=doc.createElement('style');
+          safeStyle.textContent=`
+            /* PDF-only typography normalization: avoid proportional CJK punctuation metrics */
+            body.pdf-export-safe .slide,
+            body.pdf-export-safe .slide *{
+              font-feature-settings:normal!important;
+              font-kerning:normal!important;
+              font-variant-east-asian:normal!important;
+              text-rendering:geometricPrecision!important;
+            }
+            body.pdf-export-safe .slide h3,
+            body.pdf-export-safe .slide-sub,
+            body.pdf-export-safe .s1-title,
+            body.pdf-export-safe .s1-feature-copy p,
+            body.pdf-export-safe .s1-feature-copy small,
+            body.pdf-export-safe .s1-ost-song,
+            body.pdf-export-safe .s2-node,
+            body.pdf-export-safe .s2-trait-text,
+            body.pdf-export-safe .s3-item,
+            body.pdf-export-safe .s4-step,
+            body.pdf-export-safe .s5-pill,
+            body.pdf-export-safe .s5-gratitude-text,
+            body.pdf-export-safe .s6-quote,
+            body.pdf-export-safe .s6-capsule-text{
+              letter-spacing:normal!important;
+              text-wrap:wrap!important;
+              line-break:strict!important;
+              word-break:normal!important;
+              overflow-wrap:anywhere!important;
+            }
+            body.pdf-export-safe .slide h3{line-height:1.52!important;}
+            body.pdf-export-safe .slide-sub{line-height:1.55!important;}
+            body.pdf-export-safe .s1-feature-copy p{line-height:1.5!important;}
+            body.pdf-export-safe .s2-node{line-height:1.58!important;}
+            body.pdf-export-safe .s3-item{line-height:1.52!important;}
+            body.pdf-export-safe .s4-card{gap:6px!important;}
+            body.pdf-export-safe .s4-flow{gap:5px!important;}
+            body.pdf-export-safe .s4-step{font-size:10px!important;line-height:1.5!important;padding:6px 8px!important;}
+            body.pdf-export-safe .s4-step-tag{font-size:8px!important;line-height:1.42!important;letter-spacing:.025em!important;}
+            body.pdf-export-safe .s5-pill{line-height:1.5!important;}
+            body.pdf-export-safe .s5-gratitude-text{line-height:1.62!important;}
+            body.pdf-export-safe .s6-quote{line-height:1.62!important;}
+            body.pdf-export-safe .s6-capsule-text{line-height:1.6!important;}
+          `;
+          doc.head.appendChild(safeStyle);
+          // Keep Chinese opening/closing quotation marks and colons attached to
+          // neighboring text so rasterized PDF lines never strand or collide them.
+          const walker=doc.createTreeWalker(cloned,NodeFilter.SHOW_TEXT);
+          let textNode;
+          while((textNode=walker.nextNode())){
+            textNode.nodeValue=textNode.nodeValue
+              .replace(/([「『“‘])(\S)/g,'$1\u2060$2')
+              .replace(/(\S)([」』”’])/g,'$1\u2060$2')
+              .replace(/(\S)([：:])/g,'$1\u2060$2')
+              .replace(/([：:])(\S)/g,'$1\u2060$2');
+          }
+        }
         cloned.style.width=`${fullW}px`;
         cloned.style.height=`${fullH}px`;
         cloned.style.minHeight='0';cloned.style.maxHeight='none';
         cloned.style.aspectRatio='9 / 16';cloned.style.overflow='hidden';cloned.style.animation='none';
         cloned.querySelectorAll('*').forEach(node=>{node.style.animation='none';node.style.transition='none';});
         const fit=cloned.querySelector('.slide-fit-content');
-        if(fit) fit.style.setProperty('--story-fit',fitScale||'1');
+        if(fit){
+          let pdfFit=Number.parseFloat(fitScale)||1;
+          // Page 4 is the densest page; reserve a little extra vertical breathing room
+          // for its WOOP labels and punctuation after PDF typography normalization.
+          if(pdfSafe && slideIndex===4) pdfFit=Math.max(.68,pdfFit*.94);
+          fit.style.setProperty('--story-fit',String(pdfFit));
+        }
         const cover=cloned.querySelector('.s1-cover-layout-no-rail');
         if(cover){
           cover.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
@@ -2165,8 +2233,9 @@ async function renderStoryCardToBlob(slideIndex){
     const fileName=`${prefix}_2027_手機卡_0${slideIndex}.png`;
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob) throw new Error('PNG 圖片轉檔失敗');
-    const url=URL.createObjectURL(blob);
-    const result={blob,url,fileName};storyCardCache[slideIndex]=result;
+    const url=pdfSafe?'':URL.createObjectURL(blob);
+    const result={blob,url,fileName};
+    if(!pdfSafe) storyCardCache[slideIndex]=result;
     return result;
   }finally{
     if(wasHidden) preview.classList.add('hidden');
@@ -2501,7 +2570,8 @@ async function printDeck(){
     for(let i=1;i<=6;i++){
       button.textContent=`製作 PDF（${i}/6）…`;
       showToast(`正在整理第 ${i} 張成果卡…`);
-      const card=await renderStoryCardToBlob(i);
+      // PDF-only safe typography pass. Regular PNG export remains unchanged.
+      const card=await renderStoryCardToBlob(i,{pdfSafe:true});
       const jpeg=await pngBlobToJpegBytes(card.blob);
       jpegPages.push(jpeg);
     }
