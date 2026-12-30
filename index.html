@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <title>我的 17 歲發表會｜Life Pitch Deck</title>
-<!-- V20：修正封面主欄寬度，改善行動裝置圖片工具備援與空白預覽處理。 -->
+<!-- V21：年度規格小卡字級與對齊優化；PDF 改為同頁列印，避免行動裝置封鎖彈出視窗。 -->
 <style>
 :root{
   --bg:#f5f3ec;--paper:#fffefa;--ink:#26352e;--muted:#69766d;--line:#e2e5dc;
@@ -807,6 +807,63 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
   .card-preview-status p{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.card-preview-spinner{animation:none}}
+
+
+/* V21 · Reliable mobile PDF export through the current page (no popup window). */
+@page{size:108mm 192mm;margin:0}
+@media print{
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  html,body{width:108mm!important;min-width:108mm!important;margin:0!important;padding:0!important;background:#fff!important;}
+  body.printing-deck{background:#fff!important;color:#26352e!important;}
+  body.printing-deck .topbar,
+  body.printing-deck .hero,
+  body.printing-deck .sidebar,
+  body.printing-deck .progress-meta,
+  body.printing-deck .progress,
+  body.printing-deck .mobile-step,
+  body.printing-deck .footer,
+  body.printing-deck .screen-only,
+  body.printing-deck .step-actions,
+  body.printing-deck .result-tools,
+  body.printing-deck .privacy-box,
+  body.printing-deck .slide-actions,
+  body.printing-deck .toast,
+  body.printing-deck #cardModal,
+  body.printing-deck #resetModal{display:none!important;}
+  body.printing-deck .page{display:block!important;width:108mm!important;max-width:108mm!important;margin:0!important;padding:0!important;}
+  body.printing-deck .layout{display:block!important;width:108mm!important;margin:0!important;padding:0!important;}
+  body.printing-deck .workspace{display:block!important;width:108mm!important;min-width:108mm!important;margin:0!important;padding:0!important;}
+  body.printing-deck .panel{display:none!important;}
+  body.printing-deck #step-6{
+    display:block!important;width:108mm!important;min-height:0!important;margin:0!important;padding:0!important;
+    border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  }
+  body.printing-deck #step-6>.step-tag,
+  body.printing-deck #step-6>h2,
+  body.printing-deck #step-6>.lead{display:none!important;}
+  body.printing-deck #slidePreview{
+    display:block!important;width:108mm!important;max-width:108mm!important;margin:0!important;padding:0!important;gap:0!important;
+  }
+  body.printing-deck #slidePreview>.slide{
+    display:flex!important;position:relative!important;flex-direction:column!important;
+    box-sizing:border-box!important;width:108mm!important;height:192mm!important;
+    min-width:108mm!important;min-height:192mm!important;max-width:108mm!important;max-height:192mm!important;
+    aspect-ratio:9/16!important;margin:0!important;padding:6mm!important;
+    border-radius:0!important;box-shadow:none!important;overflow:hidden!important;
+    break-after:page!important;page-break-after:always!important;break-inside:avoid!important;page-break-inside:avoid!important;
+  }
+  body.printing-deck #slidePreview>.slide:last-of-type{break-after:auto!important;page-break-after:auto!important;}
+  body.printing-deck .slide-fit-content{flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;zoom:var(--story-fit,1)!important;}
+  body.printing-deck .slide-top{font-size:7.5pt!important;}
+  body.printing-deck .slide h3{font-size:16pt!important;}
+  body.printing-deck .slide-sub{font-size:8.5pt!important;}
+  body.printing-deck .slide-bottom{font-size:6.5pt!important;}
+  body.printing-deck .slide-1{padding:5mm!important;}
+  body.printing-deck .slide-1 .s1-cover-rail{display:none!important;}
+  body.printing-deck .slide-1 .s1-cover-layout{grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:5mm 0 3mm!important;}
+  body.printing-deck .slide-1 .s1-cover-main{width:100%!important;min-width:0!important;}
+  body.printing-deck .slide-actions{display:none!important;}
+}
 </style>
 </head>
 <body>
@@ -1194,7 +1251,7 @@ body.card-viewer-open{overflow:hidden!important;overscroll-behavior:none}
           <button class="btn btn-quiet" id="restart">清除並重新製作</button>
         </div>
 
-        <div class="hint screen-only">PDF 為 9:16 直式；請勾選「背景圖形」保留底色。</div>
+        <div class="hint screen-only">PDF 會以六頁 9:16 直式開啟瀏覽器列印功能；選擇「另存為 PDF」即可下載。若底色未顯示，請開啟「背景圖形」。</div>
         <div class="privacy-box">隱私提醒：所有回答只保存在目前這個瀏覽器，不會上傳給老師或其他網站。下載或列印後，若使用共用裝置，請按「清除並重新製作」移除本機紀錄。</div>
       </section>
     </section>
@@ -2324,89 +2381,28 @@ function downloadText(){
 function printDeck(){
   save();
   if(!$('slidePreview').querySelector('.slide')) renderDeck();
-  const slideMarkup=[...$('slidePreview').querySelectorAll('.slide')].map(s=>s.outerHTML).join('');
-  const printWindow=window.open('','_blank');
-  if(!printWindow){
-    showToast('列印視窗遭到封鎖，請允許此網站彈出視窗後重試。');
+  if(!window.print){
+    showToast('目前瀏覽器不支援列印，請改用 Chrome 或 Safari 開啟網站。');
     return;
   }
-  const styleText=document.querySelector('style').textContent;
-  const printOverrides=`
-    @page{size:108mm 192mm;margin:0}
-    *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-    html,body{margin:0!important;padding:0!important;background:#fff!important;color:#26352e}
-    body{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
-    .slide-preview{display:block!important;margin:0!important;padding:0!important}
-    .slide{
-      display:flex!important;position:relative!important;
-      width:108mm!important;min-height:192mm!important;height:auto!important;max-height:none!important;
-      margin:0!important;padding:6.5mm!important;
-      border-radius:0!important;box-shadow:none!important;overflow:hidden!important;
-      break-after:page!important;page-break-after:always!important;
-      break-inside:avoid!important;page-break-inside:avoid!important;
-    }
-    .slide:last-child{break-after:auto!important;page-break-after:auto!important}
-    .slide-top{font-size:7.5pt!important;padding-bottom:2.2mm!important}
-    .slide h3,.slide:not(.slide-1) h3{font-size:16pt!important;line-height:1.28!important;margin:3mm 0 1.5mm!important}
-    .slide-sub,.slide:not(.slide-1) .slide-sub{font-size:8.5pt!important;line-height:1.45!important}
-    .slide-bottom{font-size:6.5pt!important;padding-top:2.2mm!important}
-    .slide-1{padding:5mm!important}
-    .slide-1 .s1-cover-rail{display:none!important}.slide-1 .s1-cover-layout{min-height:0!important;padding:5mm 0 3mm!important;padding-left:0!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
-    .slide-1 .s1-masthead-word{font-size:28pt!important}
-    .slide-1 .s1-title{font-size:25pt!important}
-    .slide-1 .s1-title-row{min-height:39mm!important}
-    .slide-1 .s1-title-caption{font-size:12pt!important}
-    .slide-1 .s1-title-caption b{font-size:14pt!important}
-    .slide-1 .s1-cover-number{font-size:70pt!important}
-    .slide-1 .s1-feature-copy p{font-size:12pt!important}
-    .slide-1 .s1-feature-copy small{font-size:7.5pt!important}
-    .slide-1 .s1-pill{font-size:7.5pt!important;padding:1.2mm 2mm!important}
-    .slide-1 .s1-ost-song{font-size:7.5pt!important}
-    .slide-1 .s1-cover-bottom{font-size:5.5pt!important}
-    .s2-grid{grid-template-columns:1fr!important;gap:2.5mm!important;margin-top:3mm!important}
-    .s2-card{padding:2.5mm!important}
-    .s2-right{grid-template-columns:1fr 1fr!important;gap:2mm!important}
-    .s2-node{font-size:8.5pt!important;line-height:1.4!important}
-    .s2-label,.s5-card-title{font-size:7pt!important}
-    .s2-tag,.s5-pill{font-size:7pt!important;padding:1mm 1.5mm!important}
-    .s3-stack{gap:2.5mm!important;margin-top:3mm!important}
-    .s3-log{padding:2.5mm!important;gap:1.5mm!important}
-    .s3-badge{font-size:6.5pt!important}
-    .s3-item{font-size:7.5pt!important;padding:1mm 1.5mm!important}
-    .s4-grid{grid-template-columns:1fr!important;gap:2.5mm!important;margin-top:3mm!important}
-    .s4-card{padding:2.5mm!important;gap:1.5mm!important}
-    .s4-step{font-size:7.5pt!important;line-height:1.35!important;padding:1.5mm 2mm!important}
-    .s4-step-tag{font-size:6pt!important}
-    .s5-grid{grid-template-columns:1fr!important;gap:2.5mm!important;margin-top:3mm!important}
-    .s5-card{padding:2.5mm!important}
-    .s5-gratitude{margin-top:2.5mm!important;padding:2.5mm 3mm!important}
-    .s5-gratitude-text{font-size:8pt!important}
-    .slide-6 .s6-body{padding:12mm 2mm 26mm!important}
-    .s6-quote{font-size:21pt!important}
-    .slide-6 .s6-stamp{right:7mm!important;bottom:8mm!important;width:20mm!important;height:20mm!important}
-    .slide-actions{display:none!important}
-    @media screen{
-      body{padding:10mm 0!important;background:#f5f3ec!important}
-      .slide{width:108mm!important;margin:0 auto 8mm!important;box-shadow:0 3mm 10mm rgba(43,57,47,.12)!important}
-    }
-  `;
-  printWindow.document.open();
-  printWindow.document.write(`<!doctype html><html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escapeHTML(safeFilename(state.productName))}｜2027 手機版成果卡</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet"><style>${styleText}\n${printOverrides}
-/* V19: clean cover margin — remove the cropped left rail numbers and vertical copy */
-.slide-1 .s1-cover-rail{display:none!important}
-.slide-1 .s1-cover-layout,
-.slide-1 .s1-cover-layout-no-rail{
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:0!important;
-  padding-left:0!important;
-}
-.slide-1 .s1-cover-main{width:100%;min-width:0}
-</style></head><body>${slideMarkup}<script>window.addEventListener('afterprint',()=>{window.close()},{once:true});<\/script></body></html>`);
-  printWindow.document.close();
-  const launch=()=>{try{printWindow.focus();printWindow.print();}catch(e){showToast('無法啟動列印，請檢查瀏覽器設定。');}};
-  const fr=printWindow.document.fonts&&printWindow.document.fonts.ready;
-  if(fr&&typeof fr.then==='function') fr.then(()=>setTimeout(launch,260)).catch(()=>setTimeout(launch,420));
-  else setTimeout(launch,420);
+
+  // Use the current page instead of window.open: mobile browsers often block print popups.
+  // The print stylesheet isolates the six 9:16 cards and keeps the original backgrounds.
+  const cleanup=()=>{
+    document.body.classList.remove('printing-deck');
+    window.removeEventListener('afterprint',cleanup);
+  };
+  window.addEventListener('afterprint',cleanup,{once:true});
+  document.body.classList.add('printing-deck');
+  try{
+    // Force style/layout calculation before opening the native print sheet.
+    void document.documentElement.offsetHeight;
+    window.print();
+  }catch(err){
+    cleanup();
+    console.error('Print failed:',err);
+    showToast('無法開啟列印視窗，請使用瀏覽器選單中的「列印」。');
+  }
 }
 
 /* =========================================================
@@ -2465,9 +2461,14 @@ async function generateKeepsakeCard(){
       for(const ch of para){
         const test=line+ch;
         if(line && ctx.measureText(test).width>maxWidth){
-          if(lines.length<maxLines) lines.push(line); else {truncated=true;break;}
-          line=ch;
-          if(lines.length>=maxLines){truncated=true;break;}
+          const closingPunctuation='，。！？、；：）》』】〉》,.!?;:)]}';
+          if(closingPunctuation.includes(ch)){
+            if(lines.length<maxLines){lines.push(line+ch);line='';}
+            else {truncated=true;break;}
+          }else{
+            if(lines.length<maxLines) lines.push(line); else {truncated=true;break;}
+            line=ch;
+          }
         }else line=test;
       }
       if(truncated) break;
@@ -2512,37 +2513,37 @@ async function generateKeepsakeCard(){
   }
   function sectionHeading(no,en,zh,y,accent=green){
     ctx.textAlign='left';ctx.textBaseline='top';
-    ctx.fillStyle=accent;ctx.font='800 13px "DM Sans","Noto Sans TC",sans-serif';
+    ctx.fillStyle=accent;ctx.font='800 14px "DM Sans","Noto Sans TC",sans-serif';
     ctx.fillText(`${no}  /  ${en}`,M,y);
-    ctx.fillStyle=ink;ctx.font='700 25px "Noto Sans TC",sans-serif';
+    ctx.fillStyle=ink;ctx.font='700 28px "Noto Serif TC",serif';
     ctx.fillText(zh,M,y+19);
     const titleW=ctx.measureText(zh).width;
     rule(M+titleW+18,y+36,W-M,y+36,'#c4cec3',1.4);
     return y+52;
   }
   function drawVennBlock(y){
-    const h=174;
+    const h=188;
     rounded(M,y,CW,h,8,'#eeeee5','#d4ddd2',1.2);
-    const cy=y+87,cx1=M+303,cx2=M+649,rx=210,ry=70;
+    const cy=y+94,cx1=M+302,cx2=M+662,rx=218,ry=75;
     ctx.save();
     ctx.fillStyle='rgba(201,137,104,.32)';ctx.strokeStyle='rgba(180,119,91,.78)';ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(cx1,cy,rx,ry,-.025,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(127,164,132,.34)';ctx.strokeStyle='rgba(87,132,96,.82)';
     ctx.beginPath();ctx.ellipse(cx2,cy,rx,ry,.025,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
     ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='#855f4a';ctx.font='700 13px "Noto Sans TC",sans-serif';
+    ctx.fillStyle='#855f4a';ctx.font='700 16px "Noto Sans TC",sans-serif';
     ctx.fillText('原本困擾我的特質',cx1-70,cy-25);
-    const tLines=wrap(traitName,150,'700 20px "Noto Serif TC",serif',2);
-    ctx.fillStyle='#49392f';ctx.font='700 20px "Noto Serif TC",serif';
-    tLines.forEach((line,i)=>ctx.fillText(line,cx1-70,cy+4+i*23));
-    ctx.fillStyle='#4c7655';ctx.font='700 13px "Noto Sans TC",sans-serif';
+    const tLines=wrap(traitName,190,'700 22px "Noto Serif TC",serif',2);
+    ctx.fillStyle='#49392f';ctx.font='700 22px "Noto Serif TC",serif';
+    tLines.forEach((line,i)=>ctx.fillText(line,cx1-70,cy+5+i*26));
+    ctx.fillStyle='#4c7655';ctx.font='700 16px "Noto Sans TC",sans-serif';
     ctx.fillText('可能的內建能力',cx2+67,cy-33);
     const abs=matchedStrengths.length?matchedStrengths:['由自己定義'];
-    ctx.fillStyle='#35523c';ctx.font='700 14px "Noto Sans TC",sans-serif';
-    abs.slice(0,3).forEach((ab,i)=>ctx.fillText(`✳ ${ab}`,cx2+67,cy-7+i*21));
-    rounded(M+CW/2-58,cy-23,116,46,5,'rgba(255,253,247,.96)','#cfd8ce',1);
-    ctx.fillStyle='#728477';ctx.font='700 10px "Noto Sans TC",sans-serif';ctx.fillText('看見情境',M+CW/2,cy-8);
-    ctx.fillStyle='#35513d';ctx.font='700 14px "Noto Serif TC",serif';ctx.fillText('彈性運用',M+CW/2,cy+11);
+    ctx.fillStyle='#35523c';ctx.font='700 17px "Noto Sans TC",sans-serif';
+    abs.slice(0,3).forEach((ab,i)=>ctx.fillText(`✳ ${ab}`,cx2+67,cy-8+i*22));
+    rounded(M+CW/2-62,cy-25,124,50,5,'rgba(255,253,247,.97)','#cfd8ce',1);
+    ctx.fillStyle='#728477';ctx.font='700 12px "Noto Sans TC",sans-serif';ctx.fillText('看見情境',M+CW/2,cy-9);
+    ctx.fillStyle='#35513d';ctx.font='700 16px "Noto Serif TC",serif';ctx.fillText('彈性運用',M+CW/2,cy+12);
     return y+h;
   }
 
@@ -2574,111 +2575,111 @@ async function generateKeepsakeCard(){
   ctx.fillStyle=orange;ctx.font='800 13px "DM Sans","Noto Sans TC",sans-serif';ctx.textAlign='left';ctx.fillText('THE NEXT CHAPTER  /  2027 EDITION',M,y);
   y+=27;
   ctx.save();ctx.globalAlpha=.11;ctx.fillStyle=green;ctx.font='900 218px "DM Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText('27',W-M,y-35);ctx.restore();
-  const nameFont=name.length>11?'700 55px "Noto Serif TC",serif':'700 68px "Noto Serif TC",serif';
+  const nameFont=name.length>11?'700 58px "Noto Serif TC",serif':'700 68px "Noto Serif TC",serif';
   const nameLines=wrap(name,790,nameFont,2);
   ctx.font=nameFont;ctx.fillStyle=ink;ctx.textAlign='left';ctx.textBaseline='top';
-  nameLines.forEach((line,i)=>ctx.fillText(line,M,y+i*(name.length>11?62:76)));
-  y+=nameLines.length*(name.length>11?62:76)+2;
+  nameLines.forEach((line,i)=>ctx.fillText(line,M,y+i*(name.length>11?66:76)));
+  y+=nameLines.length*(name.length>11?66:76)+4;
   ctx.fillStyle=green;ctx.font='700 27px "Noto Serif TC",serif';ctx.fillText('2027 全新登場',M,y);
   ctx.fillStyle=orange;ctx.font='800 12px "DM Sans",sans-serif';ctx.fillText('／ NEW VERSION, SAME YOU',M+236,y+10);
   y+=45;
-  const kwBottom=pillRow(kws.length?kws:['持續探索中'],M,y,CW-12,{font:'700 14px "Noto Sans TC",sans-serif',height:29,pad:12,gap:7,maxRows:1,fill:'#e7eee4',color:'#405b48',stroke:'#d2ddd0'});
+  const kwBottom=pillRow(kws.length?kws:['持續探索中'],M,y,CW-12,{font:'700 15px "Noto Sans TC",sans-serif',height:31,pad:13,gap:8,maxRows:1,fill:'#e7eee4',color:'#405b48',stroke:'#d2ddd0'});
   y=kwBottom+8;
   if(ost){
     rule(M,y,W-M,y,'#d4dbd1',1);y+=9;
     ctx.fillStyle=orange;ctx.font='800 10px "DM Sans",sans-serif';ctx.textAlign='left';ctx.fillText('♫  MY THEME SONG',M,y+2);
-    textBlock(ost,M+205,y,CW-205,'600 14px "Noto Sans TC",sans-serif',ink,18,1);
-    y+=26;
+    textBlock(ost,M+215,y,CW-215,'600 15px "Noto Sans TC",sans-serif',ink,20,1);
+    y+=28;
   }else{y+=8;}
   rule(M,y,W-M,y,'#aebdaf',1.3);y+=18;
 
   y=sectionHeading('01','ARCHIVE 2026','回望這一年',y,blue);
-  const cardGap=13,cardW=(CW-cardGap*2)/3,cardY=y,cardH=132;
+  const cardGap=13,cardW=(CW-cardGap*2)/3,cardY=y,cardH=146;
   const memoryList=moments.length?moments:['每一段經歷，都成為理解自己的線索。'];
   memoryList.slice(0,3).forEach((moment,i)=>{
     const x=M+i*(cardW+cardGap),fill=i===0?'#f7eee7':i===1?'#edf1f3':'#edf1e9';
     rounded(x,cardY,cardW,cardH,4,fill,'#d9e0d7',1);
-    ctx.fillStyle=i===0?orange:blue;ctx.font='800 12px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+    ctx.fillStyle=i===0?orange:blue;ctx.font='800 13px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
     ctx.fillText(`0${i+1}  /  MEMORY`,x+13,cardY+12);
     rule(x+13,cardY+34,x+cardW-13,cardY+34,'rgba(123,143,126,.35)',1);
-    textBlock(moment,x+13,cardY+47,cardW-26,'600 15px "Noto Sans TC",sans-serif',ink,21,3);
+    textBlock(moment,x+13,cardY+49,cardW-26,'600 20px "Noto Sans TC",sans-serif',ink,25,3);
   });
   y=cardY+cardH+13;
-  const metricW=245,infoGap=16,infoW=CW-metricW-infoGap,infoY=y,infoH=91;
+  const metricW=278,infoGap=16,infoW=CW-metricW-infoGap,infoY=y,infoH=112;
   rounded(M,infoY,metricW,infoH,4,'#e8eee5','#d5dfd2',1);
-  ctx.fillStyle=green;ctx.font='800 10px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('YEARLY INDEX',M+14,infoY+12);
-  ctx.fillStyle=ink;ctx.font='700 17px "Noto Serif TC",serif';ctx.fillText(metric,M+14,infoY+31);
-  ctx.fillStyle=orange;ctx.font='800 23px "DM Sans",sans-serif';ctx.fillText(metricValue,M+14,infoY+56);
+  ctx.fillStyle=green;ctx.font='800 13px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('YEARLY INDEX',M+16,infoY+13);
+  ctx.fillStyle=ink;ctx.font='700 22px "Noto Serif TC",serif';ctx.fillText(metric,M+16,infoY+38);
+  ctx.fillStyle=orange;ctx.font='800 29px "DM Sans",sans-serif';ctx.fillText(metricValue,M+16,infoY+68);
   rounded(M+metricW+infoGap,infoY,infoW,infoH,4,white,'#d9e0d7',1);
-  ctx.fillStyle=green;ctx.font='800 10px "DM Sans",sans-serif';ctx.fillText('UNLOCKED  /  年度里程碑',M+metricW+infoGap+14,infoY+12);
-  pillRow(milestonesPicked.length?milestonesPicked.slice(0,4):['每一步都算數'],M+metricW+infoGap+14,infoY+39,infoW-28,{font:'600 12px "Noto Sans TC",sans-serif',height:25,pad:9,gap:6,maxRows:2,fill:'#eaf0e8',color:'#405b48'});
+  ctx.fillStyle=green;ctx.font='800 13px "DM Sans",sans-serif';ctx.fillText('UNLOCKED  /  年度里程碑',M+metricW+infoGap+15,infoY+14);
+  pillRow(milestonesPicked.length?milestonesPicked.slice(0,4):['每一步都算數'],M+metricW+infoGap+15,infoY+46,infoW-30,{font:'600 15px "Noto Sans TC",sans-serif',height:28,pad:10,gap:6,maxRows:2,fill:'#eaf0e8',color:'#405b48'});
   y=infoY+infoH+19;
 
   y=sectionHeading('02','TRAIT REFRAME','特質 × 內建能力',y,green);
   y=drawVennBlock(y)+18;
 
   y=sectionHeading('03','ROADMAP 2027','下一版的兩項更新',y,orange);
-  const roadmapGap=16,roadmapW=(CW-roadmapGap)/2,roadmapY=y,roadmapH=216;
+  const roadmapGap=16,roadmapW=(CW-roadmapGap)/2,roadmapY=y,roadmapH=238;
   goals.forEach((g,i)=>{
     const x=M+i*(roadmapW+roadmapGap),accent=i===0?green:blue,fill=i===0?'#eaf0e8':'#edf2f4';
     rounded(x,roadmapY,roadmapW,roadmapH,5,fill,i===0?'#d3dfd0':'#d6e0e2',1);
     ctx.fillStyle=accent;ctx.fillRect(x,roadmapY,roadmapW,6);
     ctx.fillStyle=accent;ctx.font='800 12px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
     ctx.fillText(`UPDATE 0${i+1}  /  WISH`,x+16,roadmapY+16);
-    const goalEnd=textBlock(g.goal||`更新目標 ${i+1}`,x+16,roadmapY+41,roadmapW-32,'700 19px "Noto Serif TC",serif',ink,23,3);
-    let sy=Math.max(roadmapY+111,goalEnd+5);
+    const goalEnd=textBlock(g.goal||`更新目標 ${i+1}`,x+16,roadmapY+43,roadmapW-32,'700 22px "Noto Serif TC",serif',ink,27,3);
+    let sy=Math.max(roadmapY+118,goalEnd+6);
     if(g.outcome){
-      const end=textBlock(`期待：${g.outcome}`,x+16,sy,roadmapW-32,'500 12px "Noto Sans TC",sans-serif',muted,17,2);
+      const end=textBlock(`期待：${g.outcome}`,x+16,sy,roadmapW-32,'500 15px "Noto Sans TC",sans-serif',muted,20,2);
       sy=end+5;
     }
     const plan=`IF...THEN  ${g.plan||'持續尋找適合自己的方法'}`;
-    const planY=roadmapY+roadmapH-53;
-    rounded(x+12,planY,roadmapW-24,39,3,i===0?'#d6e3d3':'#dce7ea',null,0);
-    textBlock(plan,x+22,planY+8,roadmapW-44,'600 12px "Noto Sans TC",sans-serif',accent,16,2);
+    const planY=roadmapY+roadmapH-60;
+    rounded(x+12,planY,roadmapW-24,46,3,i===0?'#d6e3d3':'#dce7ea',null,0);
+    textBlock(plan,x+22,planY+8,roadmapW-44,'600 15px "Noto Sans TC",sans-serif',accent,18,2);
   });
   y=roadmapY+roadmapH+18;
 
   y=sectionHeading('04','UPDATE NOTE','我想調整的使用習慣',y,orange);
-  const tuneGap=14,tuneW=(CW-tuneGap)/2,tuneY=y,tuneH=92;
+  const tuneGap=14,tuneW=(CW-tuneGap)/2,tuneY=y,tuneH=106;
   rounded(M,tuneY,tuneW,tuneH,4,'#f7eee7','#ead9ca',1);
   rounded(M+tuneW+tuneGap,tuneY,tuneW,tuneH,4,'#edf1e9','#d9e1d5',1);
-  ctx.fillStyle=orange;ctx.font='800 10px "DM Sans","Noto Sans TC",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.fillStyle=orange;ctx.font='800 11px "DM Sans","Noto Sans TC",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
   ctx.fillText('DEPRECATED  /  想減少的舊模式',M+13,tuneY+11);
   const dep=retirePicks.length?retirePicks:['由自己決定要更新的模式'];
-  dep.slice(0,2).forEach((item,i)=>textBlock(`－ ${item}`,M+13,tuneY+32+i*24,tuneW-26,'500 12px "Noto Sans TC",sans-serif','#59483d',15,1));
-  ctx.fillStyle=green;ctx.font='800 10px "DM Sans","Noto Sans TC",sans-serif';
-  ctx.fillText('NOTICE  /  過度使用的訊號',M+tuneW+tuneGap+13,tuneY+11);
-  textBlock(`! ${warningPick}`,M+tuneW+tuneGap+13,tuneY+34,tuneW-26,'500 12px "Noto Sans TC",sans-serif','#465849',16,3);
+  dep.slice(0,2).forEach((item,i)=>textBlock(`－ ${item}`,M+13,tuneY+36+i*26,tuneW-26,'500 15px "Noto Sans TC",sans-serif','#59483d',19,1));
+  ctx.fillStyle=green;ctx.font='800 11px "DM Sans","Noto Sans TC",sans-serif';
+  ctx.fillText('NOTICE  /  過度使用的訊號',M+tuneW+tuneGap+13,tuneY+12);
+  textBlock(`! ${warningPick}`,M+tuneW+tuneGap+13,tuneY+39,tuneW-26,'500 15px "Noto Sans TC",sans-serif','#465849',19,3);
   y=tuneY+tuneH+15;
 
   if(gratitude){
     rule(M,y,W-M,y,'#d9c8ba',1.2);y+=10;
     ctx.fillStyle=orange;ctx.font='800 10px "DM Sans","Noto Sans TC",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
     ctx.fillText('A LITTLE THANK YOU  /  想對重要的人說',M,y);
-    y=textBlock(gratitude,M,y+19,CW,'600 14px "Noto Serif TC",serif','#493c33',19,2)+9;
+    y=textBlock(gratitude,M,y+20,CW,'600 17px "Noto Serif TC",serif','#493c33',23,2)+10;
   }
   if(futureQ){
-    rounded(M,y,CW,61,4,'#edf1f3','#d6e0e2',1);
-    ctx.fillStyle=blue;ctx.font='800 10px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
-    ctx.fillText('TIME CAPSULE  /  給一年後的自己',M+13,y+9);
-    textBlock(futureQ,M+13,y+27,CW-26,'600 13px "Noto Sans TC",sans-serif',ink,17,2);
-    y+=72;
+    rounded(M,y,CW,66,4,'#edf1f3','#d6e0e2',1);
+    ctx.fillStyle=blue;ctx.font='800 11px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+    ctx.fillText('TIME CAPSULE  /  給一年後的自己',M+14,y+10);
+    textBlock(futureQ,M+14,y+30,CW-28,'600 16px "Noto Sans TC",sans-serif',ink,20,2);
+    y+=77;
   }
   const closingY=y+2;
-  const closingH=Math.max(128,Math.min(320,1790-closingY));
+  const closingH=Math.max(132,Math.min(270,1810-closingY));
   rounded(M,closingY,CW,closingH,4,'#e7eee4','#d3dfd2',1);
   ctx.save();ctx.globalAlpha=.13;ctx.fillStyle=green;ctx.font='900 190px "DM Sans",sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';
   ctx.fillText('27',W-M-22,closingY+closingH/2+6);ctx.restore();
   ctx.fillStyle=green;ctx.font='800 11px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
   ctx.fillText('2027 LAUNCH STATEMENT  /  THE NEXT CHAPTER',M+18,closingY+17);
-  textBlock(`「${tagline||'不需要一次到位，持續更新就好。'}」`,M+18,closingY+49,CW-190,'700 25px "Noto Serif TC",serif',ink,34,3);
+  textBlock(`「${tagline||'不需要一次到位，持續更新就好。'}」`,M+18,closingY+51,CW-205,'700 31px "Noto Serif TC",serif',ink,40,3);
   ctx.fillStyle=orange;ctx.font='800 10px "DM Sans",sans-serif';
   ctx.fillText('STILL GROWING  ·  MAKE ROOM FOR YOUR NEXT VERSION',M+18,closingY+closingH-26);
   y=closingY+closingH+8;
 
-  const footerY=Math.min(1840,Math.max(y+8,1795));
+  const footerY=Math.min(1860,Math.max(y+10,1800));
   rule(M,footerY,W-M,footerY,'#aebdaf',1.3);
-  ctx.fillStyle=muted;ctx.font='800 10px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.fillStyle=muted;ctx.font='800 11px "DM Sans",sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
   ctx.fillText('MY 17 LIFE PITCH DECK  ·  STILL GROWING',M,footerY+10);
   ctx.textAlign='right';ctx.fillStyle=green;ctx.fillText('2027  /  PERSONAL EDITION',W-M,footerY+10);
 
