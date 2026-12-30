@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
 <title>我的 17 歲發表會｜Life Pitch Deck</title>
-<!-- V22：PDF 改為直接以六張 PNG 合成 PDF 檔，避免手機瀏覽器無法開啟列印介面。 -->
+<!-- V25：PDF 第四頁緊湊排版，移除 WOOP 箭頭並依克隆版實際內容自動縮放。 -->
 <style>
 :root{
   --bg:#f5f3ec;--paper:#fffefa;--ink:#26352e;--muted:#69766d;--line:#e2e5dc;
@@ -1966,11 +1966,8 @@ function renderDeck(){
     <div class="s4-head"><span class="s4-num">UPDATE 0${num}</span></div>
     <div class="s4-flow">
       <div class="s4-step wish"><span class="s4-step-tag">WISH · 我想做到</span>${escapeHTML(g.goal||'尚未設定目標')}</div>
-      <div class="s4-arrow">↓</div>
       <div class="s4-step"><span class="s4-step-tag">OUTCOME · 期待的改變</span>${escapeHTML(g.outcome||'尚未選擇')}</div>
-      <div class="s4-arrow">↓</div>
       <div class="s4-step"><span class="s4-step-tag">OBSTACLE · 可能的阻力</span>${escapeHTML(g.obstacle||'尚未選擇')}</div>
-      <div class="s4-arrow">↓</div>
       <div class="s4-step plan"><span class="s4-step-tag">IF... THEN · 我的行動計畫</span>${escapeHTML(g.plan||'尚未選擇')}${g.detail?`<div style="margin-top:5px;padding-top:5px;border-top:1px dashed #dfcab9;font-size:12.5px">具體步驟：${escapeHTML(g.detail)}</div>`:''}</div>
     </div>
   </div>`;
@@ -2029,14 +2026,15 @@ function fitStorySlides(){
     const area=slide.querySelector('.slide-fit-content');
     if(!area) return;
     let scale=1;
+    const minScale=slide.id==='slide-4'?.58:.72;
     area.style.setProperty('--story-fit','1');
-    // Reduce the inner editorial layout proportionally until it fits the 9:16 artboard.
-    for(let i=0;i<18;i++){
+    // Page 4 has two WOOP goal cards; allow a slightly smaller fit only there.
+    for(let i=0;i<30;i++){
       const overflow=area.scrollHeight-area.clientHeight;
       if(overflow<=2) break;
-      scale=Math.max(.72,scale-.02);
+      scale=Math.max(minScale,scale-.02);
       area.style.setProperty('--story-fit',scale.toFixed(2));
-      if(scale<=.72) break;
+      if(scale<=minScale) break;
     }
   });
 }
@@ -2164,16 +2162,16 @@ async function renderStoryCardToBlob(slideIndex, options={}){
             body.pdf-export-safe .s1-feature-copy p{line-height:1.5!important;}
             body.pdf-export-safe .s2-node{line-height:1.58!important;}
             body.pdf-export-safe .s3-item{line-height:1.52!important;}
-            body.pdf-export-safe .s4-card{gap:5px!important;padding:8px 10px!important;}
-            body.pdf-export-safe .s4-flow{gap:3px!important;}
-            /* Page 4: apply readable, explicit tracking to every goal field. */
+            body.pdf-export-safe .s4-card{gap:4px!important;padding:6px 8px!important;}
+            body.pdf-export-safe .s4-flow{gap:2px!important;}
+            /* Page 4: compact both goal cards so UPDATE 02 stays fully on the same page. */
             body.pdf-export-safe #slide-4 .s4-step{
               font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif!important;
-              font-size:10px!important;
-              line-height:1.62!important;
-              padding:6px 8px!important;
-              letter-spacing:.065em!important;
-              word-spacing:.025em!important;
+              font-size:9px!important;
+              line-height:1.42!important;
+              padding:5px 7px!important;
+              letter-spacing:.025em!important;
+              word-spacing:0!important;
               text-align:left!important;
               text-indent:0!important;
               white-space:normal!important;
@@ -2182,18 +2180,18 @@ async function renderStoryCardToBlob(slideIndex, options={}){
             }
             body.pdf-export-safe #slide-4 .s4-step-tag{
               font-family:"DM Sans","Noto Sans TC",sans-serif!important;
-              font-size:8px!important;
-              line-height:1.52!important;
-              letter-spacing:.075em!important;
-              margin-bottom:4px!important;
+              font-size:7.3px!important;
+              line-height:1.35!important;
+              letter-spacing:.045em!important;
+              margin-bottom:2px!important;
             }
             body.pdf-export-safe #slide-4 .s4-step > div{
-              font-size:10px!important;
-              line-height:1.62!important;
-              letter-spacing:.065em!important;
-              word-spacing:.025em!important;
+              font-size:8.8px!important;
+              line-height:1.42!important;
+              letter-spacing:.025em!important;
+              word-spacing:0!important;
             }
-            body.pdf-export-safe #slide-4 .s4-arrow{line-height:1.15!important;}
+            body.pdf-export-safe #slide-4 .s4-arrow{display:none!important;}
             body.pdf-export-safe .s5-pill{line-height:1.5!important;}
             body.pdf-export-safe .s5-gratitude-text{line-height:1.62!important;}
             body.pdf-export-safe .s6-quote{line-height:1.62!important;}
@@ -2220,10 +2218,23 @@ async function renderStoryCardToBlob(slideIndex, options={}){
         const fit=cloned.querySelector('.slide-fit-content');
         if(fit){
           let pdfFit=Number.parseFloat(fitScale)||1;
-          // Page 4 now uses tighter card gaps and explicit readable character tracking.
-          // Do not apply the previous extra 6% shrink, which made the goal text look cramped.
-          if(pdfSafe && slideIndex===4) pdfFit=Math.max(.72,pdfFit);
-          fit.style.setProperty('--story-fit',String(pdfFit));
+          if(pdfSafe && slideIndex===4){
+            // Measure the compact PDF typography in the cloned DOM and scale the
+            // complete two-goal layout until UPDATE 02 also fits inside the 9:16 card.
+            pdfFit=1;
+            fit.style.setProperty('--story-fit','1');
+            void fit.offsetHeight;
+            for(let i=0;i<40;i++){
+              const overflow=fit.scrollHeight-fit.clientHeight;
+              if(overflow<=2) break;
+              pdfFit=Math.max(.54,pdfFit-.02);
+              fit.style.setProperty('--story-fit',pdfFit.toFixed(2));
+              void fit.offsetHeight;
+              if(pdfFit<=.54) break;
+            }
+          }else{
+            fit.style.setProperty('--story-fit',String(pdfFit));
+          }
         }
         const cover=cloned.querySelector('.s1-cover-layout-no-rail');
         if(cover){
