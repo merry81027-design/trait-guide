@@ -2164,10 +2164,36 @@ async function renderStoryCardToBlob(slideIndex, options={}){
             body.pdf-export-safe .s1-feature-copy p{line-height:1.5!important;}
             body.pdf-export-safe .s2-node{line-height:1.58!important;}
             body.pdf-export-safe .s3-item{line-height:1.52!important;}
-            body.pdf-export-safe .s4-card{gap:6px!important;}
-            body.pdf-export-safe .s4-flow{gap:5px!important;}
-            body.pdf-export-safe .s4-step{font-size:10px!important;line-height:1.5!important;padding:6px 8px!important;}
-            body.pdf-export-safe .s4-step-tag{font-size:8px!important;line-height:1.42!important;letter-spacing:.025em!important;}
+            body.pdf-export-safe .s4-card{gap:5px!important;padding:8px 10px!important;}
+            body.pdf-export-safe .s4-flow{gap:3px!important;}
+            /* Page 4: apply readable, explicit tracking to every goal field. */
+            body.pdf-export-safe #slide-4 .s4-step{
+              font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif!important;
+              font-size:10px!important;
+              line-height:1.62!important;
+              padding:6px 8px!important;
+              letter-spacing:.065em!important;
+              word-spacing:.025em!important;
+              text-align:left!important;
+              text-indent:0!important;
+              white-space:normal!important;
+              word-break:normal!important;
+              overflow-wrap:anywhere!important;
+            }
+            body.pdf-export-safe #slide-4 .s4-step-tag{
+              font-family:"DM Sans","Noto Sans TC",sans-serif!important;
+              font-size:8px!important;
+              line-height:1.52!important;
+              letter-spacing:.075em!important;
+              margin-bottom:4px!important;
+            }
+            body.pdf-export-safe #slide-4 .s4-step > div{
+              font-size:10px!important;
+              line-height:1.62!important;
+              letter-spacing:.065em!important;
+              word-spacing:.025em!important;
+            }
+            body.pdf-export-safe #slide-4 .s4-arrow{line-height:1.15!important;}
             body.pdf-export-safe .s5-pill{line-height:1.5!important;}
             body.pdf-export-safe .s5-gratitude-text{line-height:1.62!important;}
             body.pdf-export-safe .s6-quote{line-height:1.62!important;}
@@ -2194,9 +2220,9 @@ async function renderStoryCardToBlob(slideIndex, options={}){
         const fit=cloned.querySelector('.slide-fit-content');
         if(fit){
           let pdfFit=Number.parseFloat(fitScale)||1;
-          // Page 4 is the densest page; reserve a little extra vertical breathing room
-          // for its WOOP labels and punctuation after PDF typography normalization.
-          if(pdfSafe && slideIndex===4) pdfFit=Math.max(.68,pdfFit*.94);
+          // Page 4 now uses tighter card gaps and explicit readable character tracking.
+          // Do not apply the previous extra 6% shrink, which made the goal text look cramped.
+          if(pdfSafe && slideIndex===4) pdfFit=Math.max(.72,pdfFit);
           fit.style.setProperty('--story-fit',String(pdfFit));
         }
         const cover=cloned.querySelector('.s1-cover-layout-no-rail');
